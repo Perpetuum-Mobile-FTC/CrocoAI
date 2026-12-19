@@ -4,6 +4,8 @@ const { wrap } = require("../middleware/error-handler");
 const { ipKey } = require("../domain/ip");
 const { createRateLimiter } = require("../middleware/rate-limit");
 const members = require("../services/members");
+const passwordReset = require("../services/password-reset");
+const devices = require("../services/devices");
 const meetingAudience = require("../services/meeting-audience");
 const { uiPermissions } = require("../domain/policy");
 
@@ -36,15 +38,34 @@ router.post("/login", (req, res) => {
   res.json({ user: toPublicUser(member) });
 });
 
+// „Am uitat parola”: code on WhatsApp, then a new password. 10 requests / 15 min per IP on top of the
+// per-phone / per-IP code limits (otp_sends).
+const resetLimit = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
+
+router.post("/forgot-password", wrap(async (req, res) => {
+  if (resetLimit.limited(ipKey(req.ip))) return res.status(429).json({ error: "Prea multe încercări. Așteaptă câteva minute." });
+  res.json({ ok: true, ...(await passwordReset.request((req.body || {}).identifier, req.ip)) });
+}));
+
+router.post("/reset-password", wrap((req, res) => {
+  if (resetLimit.limited(ipKey(req.ip))) return res.status(429).json({ error: "Prea multe încercări. Așteaptă câteva minute." });
+  const { reset_id, code, new_password } = req.body || {};
+  const member = passwordReset.reset(reset_id, code, new_password);
+  setAuthCookie(res, member);
+  res.json({ ok: true, user: toPublicUser(member) });
+}));
+
 router.get("/me", requireAuth, (req, res) => {
   // meetings_section: whether the Ședințe section is shown (design-sedinte-v3.md §3, rule in policy.js).
   // permissions: { "<action>": boolean } for policy.UI_ACTIONS - the SPA shows controls from these, never from roles.
   res.json({ ...toPublicUser(req.user), meetings_section: meetingAudience.sectionAccess(req.user), permissions: uiPermissions(req.user) });
 });
 
-// A1: logout invalidates the token itself (token_version++), not just the browser cookie.
+// A1: logout invalidates the token itself (token_version++), not just the browser cookie, and forgets every
+// registered app device of the member (all sessions end, so no push either).
 router.post("/logout", requireAuth, (req, res) => {
   members.bumpTokenVersion(req.user.id);
+  devices.removeAllForMember(req.user.id);
   clearAuthCookie(res);
   res.json({ ok: true });
 });

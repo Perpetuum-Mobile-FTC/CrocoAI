@@ -43,7 +43,8 @@ const realCallClaude = agent.callClaude;
 const realLoadQuery = agent.loadQuery;
 
 before(() => {
-  const insert = db.prepare("INSERT INTO members (full_name, phone, role, auth_role, status) VALUES (?, ?, ?, ?, 'activ')");
+  // Verified phones: WhatsApp notices go only to verified phones (A3, delivery.deliver).
+  const insert = db.prepare("INSERT INTO members (full_name, phone, role, auth_role, status, phone_verified_at) VALUES (?, ?, ?, ?, 'activ', strftime('%Y-%m-%dT%H:%M:%fZ','now'))");
   member = { id: insert.run("Membru Fallback", "40700009001", "member", "member").lastInsertRowid, role: "member", auth_role: "member", status: "activ", full_name: "Membru Fallback" };
   leader = { id: insert.run("Leader Fallback", "40700009002", "team_leader", "team_leader").lastInsertRowid, role: "team_leader", auth_role: "team_leader", status: "activ", full_name: "Leader Fallback" };
 });

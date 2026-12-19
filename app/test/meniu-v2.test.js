@@ -56,7 +56,7 @@ const LEGACY = {
   "/membri": "/echipa?tab=membri",
   "/grupuri": "/echipa?tab=grupuri",
   "/regulament": "/documente?tab=regulament",
-  "/poze": "/documente?tab=poze",
+  "/poze": "/outreach?tab=poze",
   "/chat-echipa": "/anunturi", // pachet B: the team chat is gone, its Anunțuri channel lives on
   "/mesaje": "/admin",
 };
@@ -75,7 +75,7 @@ test("every legacy URL redirects (302) to its section/tab, with or without a ses
 test("new sections and kept deep links are served to a logged-in user; logged out -> login with the full next", async () => {
   const cookie = await login(BASE, M.a.phone);
   for (const p of ["/", "/sedinte", "/teme", "/teme/3", "/calendar", "/echipa", "/documente", "/chat", "/admin",
-    "/membri/5", "/prezenta/sesiune/7", "/p/abc", "/teme?tab=taskuri"]) {
+    "/membri/5", "/prezenta/sesiune/7", "/p/abc", "/scaneaza", "/buget", "/statistici", "/teme?tab=taskuri"]) {
     const res = await get(p, cookie);
     assert.equal(res.status, 200, p);
     assert.match(res.headers.get("content-type"), /text\/html/);
@@ -104,19 +104,48 @@ test("sections, tabs and the mobile bar per role", async () => {
   const keys = (u) => S.visibleSections(u).map((s) => s.key);
   const tabs = (key, u) => S.visibleTabs(S.SECTIONS.find((s) => s.key === key), u).map((t) => t.key);
 
-  assert.deepEqual(keys(tl), ["acasa", "sedinte", "teme", "calendar", "echipa", "documente", "chat", "admin"]);
-  assert.deepEqual(keys(head), ["acasa", "sedinte", "teme", "calendar", "echipa", "documente", "chat", "admin"]); // Admin → Termene (pachet B)
-  assert.deepEqual(keys(member), ["acasa", "teme", "calendar", "echipa", "documente", "chat"]);
-  assert.deepEqual(keys(groupLeader), ["acasa", "sedinte", "teme", "calendar", "echipa", "documente", "chat"]);
+  // caiet + outreach: docs/design-caiet-outreach.md; inventar: docs/design-inventar.md; portofoliu: docs/design-portofoliu.md; buget: docs/design-buget.md; tehnic: docs/design-tehnic-3d.md
+  assert.deepEqual(keys(tl), ["acasa", "sedinte", "teme", "calendar", "echipa", "outreach", "documente", "inventar", "portofoliu", "buget", "tehnic", "chat", "admin"]);
+  // Statistici: a tab of Admin (2026-12-19), TL + co-leader only (policy stats.view); heads, mentors and members never see it.
+  assert.deepEqual(tabs("admin", me("co_leader", true)), ["admin", "statistici"]);
+  assert.ok(!tabs("admin", me("mentor", true)).includes("statistici"));
+  assert.ok(!keys({ ...tl, status: "pauza", permissions: uiPermissions({ id: 1, role: "team_leader", status: "pauza" }) }).includes("admin"));
+  assert.deepEqual(keys(head), ["acasa", "sedinte", "teme", "calendar", "echipa", "outreach", "documente", "inventar", "portofoliu", "buget", "tehnic", "chat", "admin"]); // Admin → Termene (pachet B)
+  assert.deepEqual(keys(member), ["acasa", "teme", "calendar", "echipa", "outreach", "documente", "inventar", "portofoliu", "buget", "tehnic", "chat"]);
+  assert.deepEqual(keys(groupLeader), ["acasa", "sedinte", "teme", "calendar", "echipa", "outreach", "documente", "inventar", "portofoliu", "buget", "tehnic", "chat"]);
+  assert.ok(!keys({ ...member, status: "alumni", permissions: uiPermissions({ id: 1, role: "member", status: "alumni" }) }).includes("buget"));
 
   assert.deepEqual(tabs("sedinte", tl), ["sedinte", "prezenta"]);
   assert.deepEqual(tabs("sedinte", member), ["prezenta"], "attendance stays reachable (legacy /prezenta) as today");
   assert.deepEqual(tabs("teme", member), ["teme", "taskuri"]);
   assert.deepEqual(tabs("echipa", member), ["membri", "grupuri"]);
-  assert.deepEqual(tabs("documente", member), ["documente", "resurse", "regulament", "poze"]);
-  assert.deepEqual(tabs("admin", tl), ["admin", "cereri-rol", "termene"]);
-  assert.deepEqual(tabs("admin", head), ["termene"]);
-  assert.equal(S.activeTab(S.SECTIONS.find((s) => s.key === "admin"), head, "admin"), "termene");
+  assert.deepEqual(tabs("echipa", head), ["membri", "grupuri", "comportamente"]);
+  // Roluri Non-Tehnic: the eligible member picks („Rolul meu”), the head of Non-Tehnic manages.
+  const nt = (role, department) => ({ role, status: "activ", permissions: uiPermissions({ id: 1, role, status: "activ", department }) });
+  assert.deepEqual(tabs("echipa", nt("member", "non-tehnic")), ["membri", "grupuri", "roluri"]);
+  assert.deepEqual(tabs("echipa", nt("member", "tehnic")), ["membri", "grupuri"]);
+  assert.deepEqual(tabs("echipa", nt("head_nontech", "ambele")), ["membri", "grupuri", "roluri", "comportamente"]);
+  assert.deepEqual(tabs("documente", member), ["documente", "resurse", "regulament"]);
+  // 2026-12-19: Postări + Poze live in Outreach, Caiet is the first tab of Caiet & Portofoliu; old ?tab= links are redirected.
+  assert.deepEqual(tabs("outreach", member), ["evenimente", "contacte", "postari", "poze"]);
+  assert.deepEqual(tabs("calendar", member), ["calendar", "laborator"]);
+  assert.deepEqual(tabs("portofoliu", member), ["caiet", "planificare", "versiuni", "interviu"]);
+  assert.equal(S.SECTIONS.find((s) => s.key === "calendar").moved.postari, "/outreach?tab=postari");
+  assert.equal(S.SECTIONS.find((s) => s.key === "documente").moved.poze, "/outreach?tab=poze");
+  assert.equal(S.sectionForPath("/caiet/3"), "portofoliu");
+  assert.deepEqual(tabs("admin", tl), ["admin", "statistici"]);
+  assert.deepEqual(tabs("admin", head), ["admin"]);
+  assert.deepEqual(tabs("inventar", member), ["stoc", "de-cumparat"]); // no department -> no edit (design-inventar.md §3)
+  assert.deepEqual(tabs("inventar", head), ["stoc", "de-cumparat"]); // „Adaugă din poză” is a hidden tab, opened from Stoc
+  const inv = S.SECTIONS.find((s) => s.key === "inventar");
+  assert.equal(S.activeTab(inv, head, "din-poza"), "din-poza");
+  assert.equal(S.activeTab(inv, member, "din-poza"), "stoc");
+  assert.equal(S.activeTab(inv, member, "necesar"), "de-cumparat"); // old links
+  const echipa = S.SECTIONS.find((s) => s.key === "echipa");
+  assert.equal(S.activeTab(echipa, tl, "cereri"), "membri");
+  assert.equal(S.activeTab(echipa, nt("member", "non-tehnic"), "rolul-meu"), "roluri");
+  assert.equal(S.activeTab(S.SECTIONS.find((s) => s.key === "admin"), tl, "cereri-rol"), "admin");
+  assert.equal(S.activeTab(S.SECTIONS.find((s) => s.key === "admin"), head, "termene"), "admin");
   assert.equal(S.sectionForPath("/anunturi"), "acasa");
 
   assert.deepEqual(S.bottomKeys(tl), ["acasa", "sedinte", "teme", "chat"]);

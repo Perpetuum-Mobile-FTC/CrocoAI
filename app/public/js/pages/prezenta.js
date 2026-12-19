@@ -14,7 +14,8 @@ export async function mountPrezenta(container) {
     <div class="container">
       <div class="page-header">
         <h1>Prezență</h1>
-        ${isManager ? `<button class="btn" id="new-session-btn">+ Sesiune nouă</button>` : ""}
+        <div class="page-header-actions"><a class="btn btn-ghost" href="/scaneaza" data-link>Scanează prezența</a>
+        ${isManager ? `<button class="btn" id="new-session-btn">+ Sesiune nouă</button>` : ""}</div>
       </div>
       <div class="tabs" id="prez-tabs">
         <button class="tab-btn active" data-tab="sesiuni">Sesiuni</button>

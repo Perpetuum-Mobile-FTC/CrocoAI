@@ -1,5 +1,7 @@
 import { api } from "../api.js";
 import { esc, loadingHtml, errorHtml, emptyHtml, toast, openModal, confirmDialog, busyOnClick } from "../ui.js";
+import { icon } from "../icons.js";
+const STAR = icon("star", { cls: "icon icon-star", label: "lider de grup" }) + " ";
 
 import { DEPT_LABELS } from "./membri-labels.js";
 
@@ -26,7 +28,7 @@ export async function mountGrupuri(container) {
           <div class="card-header"><h3>${esc(g.name)} <span class="badge">${esc(DEPT[g.department] || g.department)}</span></h3>
             ${g.can_manage ? `<div><button class="btn btn-small btn-ghost" data-edit>Editează</button> <button class="btn btn-small btn-danger" data-del>Șterge</button></div>` : ""}</div>
           ${g.description ? `<p class="muted">${esc(g.description)}</p>` : ""}
-          <div class="tag-list">${g.members.map((m) => `<span class="tag-chip">${m.role === "leader" ? "★ " : ""}${esc(m.name)}</span>`).join("") || `<span class="muted small">Fără membri</span>`}</div>
+          <div class="tag-list">${g.members.map((m) => `<span class="tag-chip">${m.role === "leader" ? STAR : ""}${esc(m.name)}</span>`).join("") || `<span class="muted small">Fără membri</span>`}</div>
         </div>`).join("");
       listEl.querySelectorAll("[data-group]").forEach((card) => {
         const g = groups.find((x) => String(x.id) === card.dataset.group);
@@ -54,7 +56,7 @@ function openGroupModal(group, depts, members, onSaved) {
       <input class="input" id="g-name" aria-label="Nume (ex. Programare)" placeholder="Nume (ex. Programare)" value="${group ? esc(group.name) : ""}">
       <input class="input" id="g-desc" aria-label="Descriere (opțional)" placeholder="Descriere (opțional)" value="${group && group.description ? esc(group.description) : ""}">
       <select class="input" id="g-dept" aria-label="Departament">${deptOptions.map((d) => `<option value="${d}" ${group && group.department === d ? "selected" : ""}>${DEPT[d] || d}</option>`).join("")}</select>
-      <div class="field-label">Membri (★ = lider de grup, poate da teme grupului)</div>
+      <div class="field-label">Membri (${STAR}= lider de grup, poate da teme grupului)</div>
       <div class="checkbox-list" id="g-members"></div>
       <button class="btn" id="g-save">${group ? "Salvează" : "Creează"}</button>
     </div>`);
@@ -66,7 +68,7 @@ function openGroupModal(group, depts, members, onSaved) {
       <label class="checkbox-row">
         <input type="checkbox" data-member="${m.id}" ${current.has(m.id) ? "checked" : ""}>
         <span>${esc(m.name)} <span class="muted small">${esc(DEPT_LABELS[m.department] || m.department || "")}</span></span>
-        <input type="checkbox" data-leader="${m.id}" title="Lider de grup" ${current.get(m.id) === "leader" ? "checked" : ""}> ★
+        <input type="checkbox" data-leader="${m.id}" title="Lider de grup" ${current.get(m.id) === "leader" ? "checked" : ""}> ${STAR}
       </label>`).join("") || `<p class="muted small">Niciun membru eligibil.</p>`;
   };
   el.querySelector("#g-dept").addEventListener("change", renderMembers);

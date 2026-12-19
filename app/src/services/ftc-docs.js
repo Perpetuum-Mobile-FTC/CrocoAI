@@ -151,8 +151,13 @@ function listDocsFor(actor) { assertCan(actor, "regulament.read"); return listDo
 function fullFor(actor, docFile) { assertCan(actor, "regulament.read"); return full(docFile); }
 function manualVersionFor(actor) { assertCan(actor, "regulament.read"); return manualVersionInfo(); }
 
+// PDF of the static Regulament NpE (vendored next to its markdown). The Competition Manual has no stored
+// PDF: the page links to the official URL, which always serves the current version.
+const NPE_PDF = path.join(SEED_DIR, "regulament-npe.pdf");
+function npePdfFor(actor) { assertCan(actor, "regulament.read"); return fs.existsSync(NPE_PDF) ? fs.readFileSync(NPE_PDF) : null; }
+
 module.exports = {
   search, parse, full, listDocs, invalidateCache, manualVersionInfo,
-  searchFor, listDocsFor, fullFor, manualVersionFor,
+  searchFor, listDocsFor, fullFor, manualVersionFor, npePdfFor,
   RUNTIME_DIR, SEED_DIR, META_PATH, MANUAL_FILENAME, loadMeta,
 };

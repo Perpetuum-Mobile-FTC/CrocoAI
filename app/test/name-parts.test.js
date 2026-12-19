@@ -61,7 +61,7 @@ test("legacyNameColumns keeps the parts only for the same name; splitForPrefill 
 });
 
 test("seed: ADMIN_FULL_NAME split on the last space, normalized", () => {
-  assert.deepEqual(adminName("luca-bogdan MOLDOVAN"), { full_name: "Luca-Bogdan Moldovan", first_name: "Luca-Bogdan", last_name: "Moldovan" });
+  assert.deepEqual(adminName("ana-maria POPESCU"), { full_name: "Ana-Maria Popescu", first_name: "Ana-Maria", last_name: "Popescu" });
   assert.deepEqual(adminName("ana maria pop"), { full_name: "Ana Maria Pop", first_name: "Ana Maria", last_name: "Pop" });
   assert.deepEqual(adminName("admin"), { full_name: "Admin", first_name: null, last_name: null });
   assert.equal(adminName(undefined).full_name, "Team Leader");
@@ -71,7 +71,7 @@ test("seed: ADMIN_FULL_NAME split on the last space, normalized", () => {
 function student(over = {}) {
   seq++;
   return {
-    role_choice: "membru", phone: `4073${String(2000000 + seq)}`, username: `nume.parti${seq}`, password: "parola1234", password_confirm: "parola1234",
+    role_choice: "membru", phone: `4073${String(2000000 + seq)}`, password: "parola1234", password_confirm: "parola1234",
     email: `np${seq}@eminescusm.ro`, school: "CN Mihai Eminescu", class: "a XI-a B", birthdate: yearsAgo(19), department: "tehnic", gdpr_ack: true, regulament_ack: true, ...over,
   };
 }
@@ -90,7 +90,7 @@ test("registration with Prenume + Nume de familie: normalized parts, composed fu
   const body = student({ first_name: "  ANA-maria ", last_name: "popescu" });
   const r = await register(body);
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  const m = db.prepare("SELECT * FROM members WHERE username = ?").get(body.username);
+  const m = db.prepare("SELECT * FROM members WHERE phone = ?").get(body.phone);
   assert.deepEqual([m.first_name, m.last_name, m.full_name], ["Ana-Maria", "Popescu", "Ana-Maria Popescu"]);
   const app = db.prepare("SELECT * FROM applications WHERE created_member_id = ?").get(m.id);
   assert.deepEqual([app.first_name, app.last_name, app.full_name], ["Ana-Maria", "Popescu", "Ana-Maria Popescu"]);
@@ -110,7 +110,7 @@ test("registration from an old cached page (single full_name): capitalization on
   const body = student({ full_name: "ion POPESCU" });
   const r = await register(body);
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  const m = db.prepare("SELECT * FROM members WHERE username = ?").get(body.username);
+  const m = db.prepare("SELECT * FROM members WHERE phone = ?").get(body.phone);
   assert.deepEqual([m.full_name, m.first_name, m.last_name], ["Ion Popescu", null, null]);
 });
 

@@ -69,7 +69,7 @@ lucrurile pe care browserul nu le poate face bine, mai ales înregistrarea ședi
     CrocoAI). Detaliile sunt în vault. Build-urile și TestFlight se automatizează cu cheia App Store Connect
     (`77L7Q6F29Z`, `~/Claude/scripts/asc.py`).
   - **Android:** server **ntfy** propriu pe Junioru (container Docker), expus prin tunelul Cloudflare pe un subdomeniu
-    (ex. `push.crocoai.perpetuummobile.tech`).
+    (ex. `crocoai-push.perpetuummobile.tech`).
     - Aplicația Android ține o conexiune permanentă cu ntfy printr-un serviciu în prim-plan, cu notificarea
       permanentă „CrocoAI conectat”. Pornește la boot și se reconectează singură. La prima pornire cere excepția de
       la optimizarea bateriei.

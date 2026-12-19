@@ -5,6 +5,8 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const db = require("../db");
+const { deliver } = require("./delivery");
+const { generateUsername } = require("./username");
 const { DomainError } = require("../domain/errors");
 const { assertCan, ROLES, PRIVILEGED_ROLES } = require("../domain/policy");
 const profile = require("../domain/profile");
@@ -36,9 +38,6 @@ function validateNew(input) {
 }
 
 function checkUnique(v, errors) {
-  if (v.username && db.prepare("SELECT 1 FROM members WHERE LOWER(username) = ?").get(v.username)) {
-    errors.username = "Username-ul e deja folosit, alege altul.";
-  }
   if (v.phone && db.prepare("SELECT 1 FROM members WHERE phone = ?").get(v.phone)) {
     errors.phone = "Există deja un cont cu acest telefon - intră în platformă.";
   }
@@ -76,17 +75,14 @@ function assertSendLimits(phone, ipHash, nowMs) {
 }
 
 // The global cap blocks every new registration: tell the active Team Leader, once per hour (in-app + WhatsApp
-// to a verified phone), so a recruitment day isn't silently stuck.
+// to a verified phone, or push to the app - delivery.deliver), so a recruitment day isn't silently stuck.
 function alertGlobalCap(nowMs) {
   if (db.prepare("SELECT 1 FROM notifications WHERE type = 'otp_global_cap' AND created_at > ?").get(iso(nowMs - 60 * MIN))) return;
-  const { whatsappPhone } = require("./members");
   const title = "Înregistrări blocate temporar";
   const body = `S-a atins limita de ${rules.otpMaxGlobalHour()} coduri de înregistrare pe oră, așa că înscrierile noi sunt oprite până la ora ` +
     "următoare. Dacă e o zi de recrutare, ridică OTP_MAX_GLOBAL_HOUR în app/.env (apoi repornește containerul) sau creează conturile manual din Admin → Membri.";
   for (const m of audience.membersWhoCan("registration.limit_alert")) {
-    notifications.create(m.id, "otp_global_cap", title, body, "/admin");
-    const phone = whatsappPhone(m);
-    if (phone) waGateway.sendWhatsApp(phone, `⚠️ ${title}: ${body}`).catch(() => {});
+    deliver(m.id, { type: "otp_global_cap", title, body, link: "/admin", whatsappText: `⚠️ ${title}: ${body}`, waVia: "direct" });
   }
 }
 const reserveSend = (phone, ipHash, nowMs) =>
@@ -217,7 +213,7 @@ function createMember(v, hash, ip, verifiedAt) {
       INSERT INTO members (full_name, first_name, last_name, username, phone, email, department, class, school, birthdate, role, auth_role,
         requested_role, status, must_change_password, password_hash, joined_at, phone_verified_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'activ', 0, ?, ?, ?)
-    `).run(v.full_name, v.first_name || null, v.last_name || null, v.username, v.phone, v.email, v.department, v.class || null, v.school || null, v.birthdate || null,
+    `).run(v.full_name, v.first_name || null, v.last_name || null, generateUsername(v), v.phone, v.email, v.department, v.class || null, v.school || null, v.birthdate || null,
       v.role, v.role, v.requested_role, hash, now, verifiedAt).lastInsertRowid;
 
     if (v.guardian_name) {
@@ -251,7 +247,8 @@ function afterRegister(member) {
   try {
     if (member.requested_role) {
       for (const l of audience.activeLeaders()) {
-        notifications.create(l.id, "role_request", "Cerere de rol", `${member.full_name} cere rolul ${roleLabel(member.requested_role)}.`, "/admin?tab=cereri-rol");
+        // A request to approve: in-app + push (no WhatsApp, as before).
+        deliver(l.id, { type: "role_request", title: "Cerere de rol", body: `${member.full_name} cere rolul ${roleLabel(member.requested_role)}.`, link: "/admin?tab=cereri-rol" });
       }
     }
     if (member.role === "volunteer") {
@@ -299,3 +296,5 @@ function decideRoleRequest(actor, memberId, approve) {
 function cleanup(now = new Date()) { cleanupExpired(now.getTime()); }
 
 module.exports = { start, resend, verify, cleanup, listRoleRequests, decideRoleRequest };
+// Shared with password-reset.js (same WhatsApp code, same send limits).
+module.exports.otp = { assertSendLimits, reserveSend, releaseSend, sendCode, codeHash, newCode, hashIp, iso, MIN, WA_CHECK_UNAVAILABLE, SEND_FAILED };

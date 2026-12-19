@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const db = require("../db");
-const { LAST_SEEN_RESOLUTION_MS } = require("../domain/rules");
+const { LAST_SEEN_RESOLUTION_MS, SESSION_REFRESH_MS } = require("../domain/rules");
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
 if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) throw new Error("JWT_SECRET is required in production");
@@ -56,7 +56,8 @@ function requireAuth(req, res, next) {
   if (!token) return res.status(401).json({ error: "Neautentificat" });
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const member = db.prepare("SELECT * FROM members WHERE id = ?").get(payload.id);
+    // nontech_team: the member's Non-Tehnic team (Roluri Non-Tehnic), used by policy.isFundraiser.
+    const member = db.prepare("SELECT m.*, (SELECT team_key FROM nontech_choices WHERE member_id = m.id) AS nontech_team FROM members m WHERE m.id = ?").get(payload.id);
     if (!member) return res.status(401).json({ error: "Neautentificat" });
     if (!LOGIN_ALLOWED_STATUSES.includes(member.status)) return res.status(401).json({ error: "Neautentificat" });
     if ((member.token_version || 1) !== payload.tv) return res.status(401).json({ error: "Sesiune expirată, autentifică-te din nou" });
@@ -66,7 +67,8 @@ function requireAuth(req, res, next) {
     }
     req.user = member;
     touchLastSeen(member);
-    if (!req.cookies[HINT_COOKIE]) setHintCookie(res); // sessions from before the hint cookie existed
+    if (Date.now() - payload.iat * 1000 > SESSION_REFRESH_MS) setAuthCookie(res, member); // sliding 30-day window
+    else if (!req.cookies[HINT_COOKIE]) setHintCookie(res); // sessions from before the hint cookie existed
     next();
   } catch (err) {
     return res.status(401).json({ error: "Neautentificat" });

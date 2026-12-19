@@ -9,8 +9,9 @@ An AI assistant, "the crocodile", answers on WhatsApp and in the web app.
 > 🇷🇴 **Pe scurt:** CrocoAI este platforma internă a echipei Perpetuum Mobile. Include membri și roluri, ședințe cu
 > prezență prin cod QR și înregistrare audio, procese-verbale generate de AI, teme pe departamente și grupuri,
 > taskuri cu remindere pe WhatsApp, documente GDPR și un asistent AI care răspunde din regulamentul echipei și din
-> manualul FTC. Interfața e în română. Platforma funcționează și fără AI (vezi
-> [Fără AI](#using-it-without-ai)).
+> manualul FTC. Are și inventar, buget, sponsori și outreach, caietul de inginerie cu portofoliul, programul
+> laboratorului, statistici și aplicații native pentru iOS și Android. Interfața e în română. Platforma funcționează
+> și fără AI (vezi [Fără AI](#using-it-without-ai)).
 
 > **Using CrocoAI in your team?** Keep the "Bazat pe CrocoAI de Perpetuum Mobile #17870" line, and FTC teams must
 > credit us in their engineering portfolio. See [Attribution](#attribution-if-your-team-uses-crocoai).
@@ -53,28 +54,46 @@ An AI assistant, "the crocodile", answers on WhatsApp and in the web app.
 | Area | What it does |
 |---|---|
 | **Home** | Countdown to competition deadlines, announcements, your assignments, your to-dos, your next meetings, your attendance. Leaders also get a "De verificat" row: submissions to review, registration requests and absence excuses. |
-| **Members** | Profiles, roles, departments (technical / non-technical / both), statuses (active, paused, left, alumni), groups of members. |
-| **Self-registration** | A public form (`/inscriere`). The phone number is verified with a 6-digit code sent on WhatsApp. Leaders approve the requested role. |
-| **Meetings** (*Ședințe*) | Scheduling, including weekly series, with an agenda. Attendance by QR code: the organiser shows a code that changes every 30 s and members scan it with their phones. The meeting can be recorded live in the browser, or a recording uploaded afterwards. The recording is transcribed into draft minutes (*proces-verbal*), which are approved and exported. Each meeting has an audience: the whole team, a department or a group. |
+| **Members** | Profiles (first name and last name stored separately), roles, departments (technical / non-technical / both), statuses (active, paused, left, alumni), groups of members. The leadership and the mentors see when each member was last active. |
+| **Non-Tehnic teams** | The non-technical department is split into 4 teams: *Parteneriate & Finanțare*, *Media & Brand*, *Documentare & Portofoliu* and *Outreach & Comunitate*. Each member picks a team and a role in it, plus an optional second role. Each role says what it does, what it delivers and which FTC awards it feeds. The head of department appoints a coordinator per team and area leads (e.g. *Responsabil TikTok*), and can lock the round. Each team becomes a group, so it can get its own assignments and meetings. |
+| **Removing a member** | The Team Leader, the co-leader and the mentors can remove a member from the team. The account is set to *left*, which also destroys the medical sheet, and the member is taken out of the team's groups and out of every WhatsApp group the bot tracks. When someone leaves a tracked WhatsApp group on their own, the people who could remove them get an alert. Nobody is removed automatically. |
+| **Self-registration** | A public form (`/inscriere`), on the web only (the mobile apps link to the login page instead). The phone number is verified with a 6-digit code sent on WhatsApp, the new member accepts the team rules, and the username is generated (`firstname.lastname`). Leaders approve the requested role. |
+| **Forgotten password** | *Am uitat parola* on the login page sends a 6-digit WhatsApp code to the account's phone, with the same send limits as registration. A new password closes all old sessions. Leaders can also reset an account to a temporary password, which must be changed at the next login. |
+| **Meetings** (*Ședințe*) | Scheduling, including weekly series, with an agenda. Attendance by QR code: the organiser shows a code that changes every 30 s and members scan it with their phones. The meeting can be recorded live in the browser, or a recording uploaded afterwards. The recording is transcribed into draft minutes (*proces-verbal*), which are approved and exported. Each meeting has an audience: the whole team, a department, a Non-Tehnic team or a group. Heads schedule for their department, and group leaders for their group. |
 | **Attendance** | Per-member statistics, absence excuses (*motivări*) with approval, export. |
-| **Assignments** (*Teme*) | Given to a department or a group (individual or team work), with materials, a to-do checklist and a deadline. Members submit files and text. Leaders accept the work or send it back for changes. Heads of department manage everything in their department. |
-| **Tasks and reminders** | Personal or assigned tasks with an optional "remind me at" time, delivered in the app and on WhatsApp. |
-| **Calendar** | Team events (meetings, training, competitions, events) with weekly series and Google Meet links. |
+| **Assignments** (*Teme*) | Given to a department or a group (individual or team work), with materials, a to-do checklist and a deadline. Members submit files, links and text. Leaders accept the work or send it back for changes. Heads of department manage everything in their department. |
+| **Tasks and reminders** | Personal or assigned tasks with an optional "remind me at" time, delivered in the app, as a push notification on the mobile apps, or on WhatsApp. |
+| **Behaviours** (*Comportamente*) | Positive and negative behaviours (general and robotics-specific) that leaders record for members, counted per season. They are feedback, not sanctions. |
+| **Calendar** | Team events (meetings, training, competitions, events) with weekly series and Google Meet links. A *Laborator* tab shows who will be at the lab and when: each member sets a usual week and can change single weeks, within the opening hours and closures. |
 | **Announcements** | For the whole team or for a department, optionally also posted to the team's WhatsApp group. |
-| **Documents** | GDPR consents and participation forms with an approval matrix, document templates, and data retention rules. A medical sheet is destroyed automatically when its owner leaves the team. |
-| **Photos and resources** | Team photo albums with consent checks, and a shared library of files and links. |
-| **Rules** | The team's internal rules, the FTC Romania rules and the FTC Competition Manual, all searchable. The manual is checked monthly for a new version. |
-| **PWA** | Installable on phones, works offline (shows an offline page), safe-area aware, built for small screens. |
+| **Documents** | GDPR consents and participation forms with an approval matrix, document templates, and data retention rules. Each member sees only the forms for their age (minor or adult). A medical sheet is destroyed automatically when its owner leaves the team. |
+| **Outreach** | Outreach events with impact numbers and evidence, STEM contacts, sponsors (level and benefits computed from the amount, follow-up dates become tasks), a social media post planner with owners and metrics at 48 h and 7 days, and team photo albums with consent checks. |
+| **Engineering notebook and portfolio** (*Caiet & Portofoliu*) | Notebook entries with authors, award tags and evidence files. A portfolio planner (cover + 15 pages, owners, deadlines, award coverage), PDF versions with an automatic check against the A201 portfolio rules (page count, page size, file size, font size), and interview prep: a question bank, timed rehearsals and an AI mock interview. |
+| **Inventory** (*Inventar*) | A parts catalog, stock (every change is logged), the robot's parts list and a *De cumpărat* shopping list. Parts can be added from a photo: the AI proposes the lines and nothing reaches the stock until a person confirms them. |
+| **Budget** (*Buget*) | Income, expenses and a planned amount per category and season. Everyone sees the totals; the line items are for the leadership, the mentors and the *Parteneriate & Finanțare* team. |
+| **Tehnic** | A 3D viewer of the robot (three.js) and interactive physics simulations that show their formulas. |
+| **Statistics** (*Statistici*) | For the Team Leader and the co-leader: member activity, attendance and assignments, progress towards the next competition (inventory, notebook, portfolio, outreach, posts, budget), and app usage. Read-only. |
+| **Resources** | A shared library of files and links. |
+| **Rules** | The team's internal rules, the FTC Romania rules and the FTC Competition Manual, all searchable. The manual tab has the same reading view as the internal rules (contents by section, every rule, search that jumps to the rule) and a link to the official PDF. The manual is checked monthly for a new version. |
+| **PWA** | Installable on phones, works offline (shows an offline page), safe-area aware, built for small screens. The UI uses monochrome SVG icons, no emoji. |
+| **Mobile apps** | Native iOS and Android apps (Capacitor) that load the live site and add push notifications, a native meeting recorder, an in-app QR scanner, biometric unlock and an icon badge. Registration stays on the web. |
+
+**The menu.** Each person sees only the sections they may open. The Team Leader sees 13: Acasă · Ședințe (Ședințe,
+Prezență) · Teme (Teme, Taskuri) · Calendar (Calendar, Laborator) · Echipă (Membri, Grupuri, Roluri, Comportamente) ·
+Outreach (Evenimente, Contacte STEM, Sponsori, Postări, Poze) · Documente (Documente, Resurse, Regulament) · Inventar
+(Stoc, De cumpărat) · Caiet & Portofoliu (Caiet, Planificare, Versiuni, Interviu) · Buget · Tehnic (Robot 3D, Simulări)
+· Chat AI · Admin (Admin, Statistici). Registration requests sit on top of *Membri*. The QR scanner is a button on
+*Prezență*, and on *Acasă* on days with a meeting. Links to tabs that moved still work.
 
 ## Roles
 
 | Role | In short |
 |---|---|
-| **Team Leader** | Everything, including privileged accounts (co-leader, mentors) and the data access log. |
-| **Co-Leader** | Runs the team with the Team Leader (members, meetings, assignments, announcements). |
+| **Team Leader** | Everything, including privileged accounts (co-leader, mentors), the data access log and *Statistici*. |
+| **Co-Leader** | Runs the team with the Team Leader (members, meetings, assignments, announcements, *Statistici*). Can remove members from the team, except privileged accounts. |
 | **Head of department** (technical / non-technical) | Can do for their department and its groups everything the Team Leader can. In mixed groups, both heads see the work. |
-| **Mentor** | Oversight: sees and reviews, but has no student duties (no attendance quota, no student documents). |
-| **Member / Volunteer** | Their own assignments, tasks, attendance, documents and profile. A group leader can also give assignments to their group and schedule its meetings. |
+| **Mentor** | Oversight: sees and reviews, but has no student duties (no attendance quota, no student documents). Can remove members from the team, except privileged accounts. |
+| **Member / Volunteer** | Their own assignments, tasks, attendance, documents and profile. A group leader can also give assignments to their group and schedule its meetings. In Non-Tehnic, the team coordinator leads the team's group, and coordinators and area leads can give tasks to their team's members. |
 | **Alumni** | Read-only access to the team's knowledge. |
 
 Every permission lives in one file, [`app/src/domain/policy.js`](app/src/domain/policy.js). A test,
@@ -86,11 +105,12 @@ The UI never checks roles. It asks the server what the user may do (`GET /api/au
 ### A weekly meeting, start to finish
 
 1. **Schedule it.** In *Ședințe* → *Ședință nouă*, a head of department picks a date, time, place or Google Meet, and
-   the audience (e.g. *Departament Tehnic*), then adds agenda items. Everyone in the audience gets a notification
-   and a WhatsApp reminder.
+   the audience (e.g. *Departament Tehnic*, or one Non-Tehnic team), then adds agenda items. Everyone in the audience
+   gets a notification and a reminder: a push notification on the mobile apps, otherwise on WhatsApp.
 2. **Take attendance.** At the meeting the organiser presses **Prezență cu cod QR**. Members scan the QR with their
-   phones and are marked present. People from other departments can join too and are recorded as extras. The
-   organiser can still mark anyone P / A / M (present / absent / excused) by hand.
+   phones (**Scanează prezența** on *Acasă* or *Prezență*) and are marked present. People from other departments can
+   join too and are recorded as extras. The organiser can still mark anyone P / A / M (present / absent / excused) by
+   hand.
 3. **Record it.** **Înregistrează** records the room audio in the browser in small chunks, so a dropped connection
    loses nothing. You can also upload a recording made with a phone.
 4. **Minutes.** After the meeting, **Generează ciorna** transcribes the audio (Groq Whisper) and asks the AI for draft
@@ -110,10 +130,23 @@ The UI never checks roles. It asks the server what the user may do (`GET /api/au
 ### A new member joins
 
 1. A leader shares `https://<your-domain>/inscriere`.
-2. The student fills in their name, class, school, username, password and phone, and picks *recrut nou*,
-   *membru vechi*, *șef de departament*, *mentor*…
-3. They receive a WhatsApp code, type it in, and are logged in. A requested role other than plain member waits for
-   approval in **Echipă → Cereri**.
+2. The student fills in their first and last name, class, school, password and phone, accepts the team rules, and
+   picks *recrut nou*, *membru vechi*, *șef de departament*, *mentor*… Registration works only on the web, not in the
+   mobile apps.
+3. They receive a WhatsApp code, type it in, and are logged in. The app shows them their generated username
+   (`firstname.lastname`). A requested role other than plain member waits for approval in **Echipă → Membri**, where
+   pending requests are listed on top.
+4. A new Non-Tehnic member then picks a team and a role in **Echipă → Roluri**. Once the round is locked, the head
+   of Non-Tehnic sets it for them.
+
+### Someone leaves the team
+
+1. A member leaves a team WhatsApp group. The Team Leader, the co-leader and the mentors get an in-app and push
+   alert with a link to the member's profile.
+2. One of them opens the profile and presses **Elimină din echipă**. The member is set to *left*, their medical
+   sheet is destroyed, and the bot removes them from the team's groups and from every WhatsApp group it tracks.
+
+A member who forgot their password presses **Am uitat parola** on the login page and gets a WhatsApp code.
 
 ### Talking to the bot on WhatsApp
 
@@ -142,7 +175,7 @@ only uses public knowledge (rules, the manual, events, resources). For anything 
 ### What it is built on
 
 - **[Claude Agent SDK](https://docs.anthropic.com/en/docs/claude-code/sdk)** with **Claude Sonnet** (configurable
-  with `AI_MODEL`). The agent runs in-process with ~30 tools registered as an in-process MCP server. It is
+  with `AI_MODEL`). The agent runs in-process with ~45 tools registered as an in-process MCP server. It is
   isolated: a fixed empty HOME, no host plugins or MCP servers, no session persistence.
 - **The same services as the web app.** Every tool calls the same `app/src/services/*` function as the
   matching HTTP route, as the logged-in member, so the bot can never do more than that member could in the UI.
@@ -168,10 +201,17 @@ Some of the tools:
 | `ultimul_proces_verbal`, `deciziile_sedintei`, `cauta_procese_verbale` | "What did we decide about the budget?" |
 | `documentele_mele`, `documente_lipsa_echipa` | "Which forms am I missing?" |
 | `cauta_resurse` | "Do we have the CAD tutorial?" |
+| `stoc_inventar`, `de_cumparat` | "Do we still have servos in stock?" / "What do we still have to buy?" |
+| `cine_vine_la_laborator`, `seteaza_programul_meu` | "Who is at the lab on Saturday?" |
+| `propune_intrare_caiet`, `cauta_caiet` | "Add a notebook entry: we tested the new intake today" (saved after **DA**) |
+| `portofoliu_plan`, `intrebari_interviu`, `porneste_interviu_simulat` | "Start a mock judging interview" |
+| `rolul_meu_nontehnic`, `echipa_nontehnic` | "What does my Non-Tehnic role have to deliver?" |
+| `buget_echipa` | "How much money do we have left?" |
 | `trimite_whatsapp` (leaders) | "Tell Vlad the lab is closed tomorrow". The message is not sent until the leader replies **DA** (yes) within 10 minutes. |
 
 It also writes the meeting minutes draft, and summarises what changed when FIRST publishes a new version of the
-Competition Manual. The summary is posted as an announcement.
+Competition Manual. The summary is posted as an announcement. A photo of parts sent on WhatsApp becomes an inventory
+draft, added to the stock only after **DA**.
 
 ### Safety and limits
 
@@ -206,6 +246,8 @@ AI is optional. With no AI key set, CrocoAI is a complete team platform.
 | Members, registration, roles, groups | ✅ fully |
 | Meetings, QR attendance, recording, minutes | ✅. Write the minutes by hand in the editor. With only `GROQ_API_KEY` you still get the transcript. |
 | Assignments, tasks, reminders, calendar, announcements, documents, photos | ✅ fully |
+| Inventory, budget, outreach, sponsors, notebook, portfolio planner and A201 check, lab schedule, statistics | ✅ fully |
+| Adding inventory from a photo, AI mock interview | ❌. Add parts by hand; rehearse with the question bank. |
 | Searching the rules and the FTC manual | ✅ in the web app (*Documente → Regulament / Manuale FTC*) |
 | FTC manual updates | ✅ detected monthly. The announcement lists the changed rules without an AI summary. |
 | WhatsApp bot, deterministic commands | ✅ `taskuri`, `sedinta` / `evenimente`, `prezenta`, `documente`, `date` / `profil`, `ajutor` |
@@ -214,6 +256,7 @@ AI is optional. With no AI key set, CrocoAI is a complete team platform.
 
 Without a WhatsApp gateway, all notifications stay in the app (bell icon), and self-registration is disabled,
 because it needs the WhatsApp code. In that case leaders create the accounts and the app shows a one-time password.
+*Am uitat parola* needs WhatsApp too, so leaders reset forgotten passwords the same way.
 
 ## Quick start
 
@@ -231,7 +274,7 @@ Log in as `admin` (or `ADMIN_USERNAME`) with `ADMIN_INITIAL_PASSWORD`. You'll be
 Then:
 
 1. **Echipă → + Membru nou**: add a few members, or import a CSV / vCard.
-2. **Admin → Termene**: set your competition deadlines.
+2. **Admin**: set your competition deadlines (*Termene*).
 3. **Ședințe → Ședință nouă**: schedule a meeting, open it and try **Prezență cu cod QR** from your phone.
 
 For a production setup (Docker, HTTPS, WhatsApp gateway, backups), see **[docs/instalare.md](docs/instalare.md)**.
@@ -250,6 +293,7 @@ Everything is set through `app/.env`. [`.env.example`](app/.env.example) documen
 | `GROQ_API_KEY` | meeting transcription |
 | `GOOGLE_CLIENT_ID` / `_SECRET` / `GOOGLE_TEAM_REFRESH_TOKEN` | automatic Google Meet links |
 | `AI_DAILY_LIMIT_MEMBER`, `AI_DAILY_TOKEN_BUDGET`, `AI_DAILY_COST_ALERT_USD`, … | AI limits |
+| `APNS_*` (iOS), `NTFY_URL` / `NTFY_PUBLIC_URL` / `NTFY_TOKEN` (Android), `APK_DIR` | push to the mobile apps, Android APK downloads |
 
 ## Architecture
 
@@ -261,6 +305,7 @@ app/
 │   │   ├── policy.js         every permission (action × role × status)
 │   │   ├── rules.js          thresholds, deadlines, retention, each citing an article of the team rules
 │   │   ├── ai-policy.js      AI scope, refusal / crisis texts, limits
+│   │   ├── nontech-roles.js  Non-Tehnic teams, roles and area leads
 │   │   └── team.js           team name, number, schools, URL: the file another team edits
 │   ├── services/             all business logic; called by routes AND AI tools, as the acting member
 │   ├── routes/               thin HTTP wrappers (no SQL)
@@ -268,14 +313,19 @@ app/
 │   └── db/                   SQLite + numbered migrations (automatic backup before each one)
 ├── public/                   vanilla ES-module SPA, no build step, PWA (service worker, manifest)
 ├── knowledge/                team rules, FTC documents (searchable by the app and the AI)
-└── test/                     node:test, ~800 tests
+└── test/                     node:test, ~1100 tests
+mobile/                       Capacitor 7 shell for iOS and Android (loads the live site, adds native plugins)
 ```
+
+Every personal notification goes through `services/delivery.js`: first in the app, then as a push notification to
+the member's installed apps (APNs directly for iOS, a self-hosted ntfy server for Android, no Firebase), and on
+WhatsApp only when no push got through.
 
 The golden rule: **routes and AI tools have no logic of their own.** Both call the same service, so the web app
 and the bot always agree. Permissions are defined only in `policy.js`, rules only in `rules.js`, and AI behaviour
 only in `ai-policy.js`. Design documents, in Romanian, are in [`docs/`](docs/).
 
-Stack: Node.js 22 · Express 5 · SQLite (better-sqlite3) · Claude Agent SDK · Docker · `node:test`.
+Stack: Node.js 22 · Express 5 · SQLite (better-sqlite3) · Claude Agent SDK · Capacitor 7 · three.js · Docker · `node:test`.
 
 ## Adapting it for your team
 
@@ -283,9 +333,13 @@ Stack: Node.js 22 · Express 5 · SQLite (better-sqlite3) · Claude Agent SDK ·
    public URL.
 2. **`app/knowledge/regulament-intern.md` and `anexe.md`:** your own team rules. `rules.js` cites articles from
    them (e.g. `Art. 20.1` for minimum attendance). Adjust the numbers and thresholds there.
-3. **Departments:** `tehnic`, `non-tehnic`, `ambele`, defined in `app/src/domain/audience.js`.
+3. **Departments:** `tehnic`, `non-tehnic`, `ambele`, defined in `app/src/domain/audience.js`. The Non-Tehnic teams,
+   roles and area leads are in `app/src/domain/nontech-roles.js`, and the behaviour catalog in
+   `app/src/domain/behaviors.js`.
 4. **Branding:** the icons in `app/public/` and the colours in `app/public/css/style.css`.
-5. **Language:** the UI and the bot are in Romanian. Translating means editing the page modules in
+5. **Mobile apps:** the app id and the site address are in `mobile/capacitor.config.json` (see
+   [`mobile/README.md`](mobile/README.md)).
+6. **Language:** the UI and the bot are in Romanian. Translating means editing the page modules in
    `app/public/js/pages/` and the texts in `ai-policy.js` / `format.js`.
 
 The FIRST® and Nație Prin Educație documents in `app/knowledge/ftc/` and `app/templates/` belong to their owners
@@ -295,7 +349,7 @@ The FIRST® and Nație Prin Educație documents in `app/knowledge/ftc/` and `app
 
 ```bash
 cd app
-npm test                 # ~800 tests, ~30 s; the AI is always mocked, no network calls
+npm test                 # ~1100 tests; the AI is always mocked, no network calls
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security issues privately, as described in

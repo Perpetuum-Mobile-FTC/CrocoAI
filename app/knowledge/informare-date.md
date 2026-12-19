@@ -1,4 +1,4 @@
-<!-- versiune: 1.0 | data: 2026-10-19 -->
+<!-- versiune: 1.1 | data: 2026-12-17 -->
 # Informare privind prelucrarea datelor cu caracter personal
 
 ## Cine prelucrează datele (operator)
@@ -12,6 +12,7 @@ Team Leader-ul echipei (Art. 41.2 din Regulamentul intern).
   motivație, iar pentru minori și datele părintelui/tutorelui.
 - Documentele încărcate în platformă (Anexa 5, Anexa 6, Anexa 13, fișa medicală etc.).
 - Datele de prezență la ședințe și evenimente, cererile de motivare, sarcinile și temele.
+- **Comportamentele** pozitive și negative înregistrate de conducerea echipei, cu notă, autor și dată.
 - Fotografiile și videoclipurile echipei (cu acordul din Anexa 13, Art. 59).
 - **Înregistrările audio ale ședințelor** și transcrierea lor, folosite pentru redactarea procesului-verbal.
 - **Conversațiile cu asistentul AI** („crocodilul”) pe WhatsApp și în chat-ul din platformă, precum și
@@ -61,6 +62,8 @@ Pe un server propriu al echipei, cu copii de siguranță criptate.
   semnalările automate ale asistentului: se șterg după **90 de zile** (rămân doar totalurile de consum, fără conținut).
 - Înregistrările audio ale ședințelor: se șterg la **30 de zile** după aprobarea procesului-verbal;
   transcrierea rămâne împreună cu procesul-verbal.
+- Comportamentele: se șterg după **3 ani** (perioada pentru sancțiuni din Art. 49.2). Le văd membrul, Team Leader-ul,
+  Co-Leader-ul, mentorii și șeful departamentului lui.
 - Istoricul vechiului chat al echipei (scos din platformă): se șterge după 90 de zile.
 - Jurnalul de acces la fișele medicale: se șterge după 2 ani.
 - La ieșirea din echipă, fișa medicală se distruge **automat** (Art. 41.8): în momentul în care statusul devine „ieșit” se șterg

@@ -54,9 +54,12 @@ function safe(fn) {
 
 // Tools that change data (trimite_whatsapp only creates a pending send, still a write). The AI
 // fallback chain never retries an attempt on the next provider once one of these succeeded
-// (docs/design-ai-fallback.md). Every tool in tools-<modul>.js is read-only.
+// (docs/design-ai-fallback.md). Every tool in tools-<modul>.js is read-only, except propune_intrare_caiet
+// (porneste_interviu_simulat only restarts a rehearsal, see tools-portfolio.js).
 const WRITE_TOOLS = new Set([
   "creeaza_task", "actualizeaza_task", "cere_motivare_absenta", "decide_motivare", "creeaza_reminder", "trimite_whatsapp",
+  "propune_intrare_caiet", // only a pending "DA" action, still a write
+  "seteaza_programul_meu", // tools-lab.js: only creates a pending change (DA), like trimite_whatsapp
 ]);
 
 function resolveMemberByPhone(phone) {
@@ -90,7 +93,7 @@ async function buildToolList({ actor, channel, chatId, isGroup = false }) {
 
     tool(
       "creeaza_task",
-      "Creează un task nou. Dacă membru_id lipsește, taskul e pentru cel care scrie. Asignarea altcuiva necesită rol de MANAGER.",
+      "Creează un task nou. Dacă membru_id lipsește, taskul e pentru cel care scrie. Asignarea altcuiva necesită rol de MANAGER (sau coordonator / responsabil de domeniu Non-Tehnic, pentru membrii echipei lui).",
       {
         titlu: z.string().min(1).describe("Titlul taskului"),
         membru_id: z.number().int().optional().describe("ID-ul membrului asignat (opțional, altfel pentru tine)"),
@@ -250,7 +253,7 @@ async function buildToolList({ actor, channel, chatId, isGroup = false }) {
 
   // Faza 2 modules each own a tools-<module>.js file (avoids edit conflicts, same rules apply).
   const ctx = { tool, z, safe, actor, channel, chatId };
-  for (const mod of ["meetings", "photos", "onboarding", "announcements", "registration", "assignments", "resources"]) {
+  for (const mod of ["meetings", "photos", "onboarding", "announcements", "registration", "assignments", "resources", "behaviors", "inventory", "nontech-roles", "caiet", "portfolio", "lab", "budget"]) {
     tools.push(...require(`./tools-${mod}`).build(ctx));
   }
 

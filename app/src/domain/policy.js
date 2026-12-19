@@ -52,6 +52,35 @@ function headSees(actor, dept) {
   return headOf(actor, dept) || (dept === "mixt" && !!actor && actor.status === "activ" && !!headDept(actor));
 }
 
+const INVENTORY_DEPTS = ["tehnic", "ambele"];
+// Roluri Non-Tehnic: is `actor` the active lead of `area` (a key of domain/nontech-roles.AREAS)? No area = of any area.
+// Pure: `actor.area_leads` (area keys) is loaded by services/nontech-roles.withAreaLeads(member). Used by
+// "nontech_roles.lead_area" and by other features (e.g. a content calendar) once they load the member that way.
+function isAreaLead(actor, area) {
+  return !!actor && actor.status === "activ" && Array.isArray(actor.area_leads) &&
+    (area ? actor.area_leads.includes(area) : actor.area_leads.length > 0);
+}
+// An active member of the non-tehnic department (outreach + sponsors, docs/design-caiet-outreach.md §4).
+function isNonTech(actor) { return !!actor && actor.status === "activ" && actor.department === "non-tehnic"; }
+// --- Buget (docs/design-buget.md) ---
+// Who raises money: the managers (head_nontech included) + active members of the „Parteneriate & Finanțare” team
+// (Roluri Non-Tehnic). `actor.nontech_team` is loaded by requireAuth; an actor without it is judged as before.
+function isFundraiser(actor) {
+  return isManager(actor) || (!!actor && actor.status === "activ" && actor.nontech_team === "parteneriate");
+}
+const BUDGET_KINDS = { incasare: "budget.record_income", cheltuiala: "budget.record_expense" };
+
+const BEHAVIOR_RECIPIENTS = ["member", "volunteer", ...Object.keys(HEAD_DEPT)];
+
+// Portofoliu (docs/design-portofoliu.md §6): MANAGERS + active members of the non-tehnic department. „ambele” is the
+// default department of everyone (incl. leaders), so it does not count as non-tehnic here.
+function isPortfolioEditor(actor) {
+  return isManager(actor) || (!!actor && actor.status === "activ" && actor.department === "non-tehnic");
+}
+// Calendar de postări: „Media” = active members/volunteers of the Non-Tehnic department until per-team roles exist
+// (docs/design-program-lucru.md §2.2). Not „ambele”: it is everyone's default department.
+function isMedia(actor) { return isIn(actor, ["member", "volunteer"]) && actor.department === "non-tehnic"; }
+
 // Returns true/false; services decide whether to throw. Kept simple and data-driven where
 // possible, but written as explicit functions for action types that need the target.
 const CHECKS = {
@@ -60,6 +89,10 @@ const CHECKS = {
   "members.manage_privileged": (actor) => isIn(actor, ["team_leader"]),
   // ...with one exception: an active co-leader may bring a paused Team Leader back to 'activ' (only that).
   "members.restore_team_leader": (actor) => isIn(actor, ["co_leader"]),
+  // Removing someone from the team (status 'iesit' + out of the team's WhatsApp groups): active TL, co-leader or
+  // mentor; never oneself; a TL / co-leader / mentor account only by the TL. target = the member row { id, role }.
+  "members.remove": (actor, m) => !!m && isIn(actor, GLOBAL_ASSIGNERS) && !isSelf(actor, m.id)
+    && (!PRIVILEGED_ROLES.includes(m.role) || isIn(actor, ["team_leader"])),
   // Alert when the global registration-code cap blocks sign-ups (active Team Leader).
   "registration.limit_alert": (actor) => isIn(actor, ["team_leader"]),
   // A6: editing an account (phone, email, status, completion link, onboarding dialog): the owner edits their own
@@ -69,6 +102,8 @@ const CHECKS = {
   "members.change_role": (actor, t) => !!actor && !!t && (!isSelf(actor, t.member_id) || CHECKS["members.manage_privileged"](actor)),
   "members.view_contacts": (actor, target) => isOversight(actor) || isSelf(actor, target && target.id),
   "members.view_directory": (actor) => !!actor,
+  // Mobile app devices: only the owner, while the account can log in.
+  "devices.manage": (actor, t) => isActiveOrAlumni(actor) && !!t && isSelf(actor, t.member_id),
   "members.view_activity": (actor) => isOversight(actor), // „văzut ultima dată” of other members
   // target (optional): { dept } of the session. Heads are MANAGERS already; headOf kept explicit.
   "attendance.mark": (actor, t) => isManager(actor) || (!!t && headOf(actor, t.dept)),
@@ -81,7 +116,42 @@ const CHECKS = {
   "absences.view": (actor, t) => isOversight(actor) || (!!t && isSelf(actor, t.member_id)),
   "warnings.record": (actor) => isLeader(actor),
   "warnings.view": (actor, target) => isOversight(actor) || isSelf(actor, target && target.member_id),
-  "tasks.assign": (actor) => isManager(actor),
+  // --- Comportamente (domain/behaviors.js; decizie Luca 2026-12-17) ---
+  // Who can get behaviours: members, volunteers and the department heads. target = the member row.
+  "behaviors.receive": (actor, m) => !!actor && !!m && BEHAVIOR_RECIPIENTS.includes(m.role) && ["activ", "pauza"].includes(m.status),
+  // TL / co-leader: everyone above. A head: the members and volunteers of their department („ambele” = both heads),
+  // never another head. Nobody for themselves. No target = „may record for someone”.
+  "behaviors.record": (actor, m) => {
+    if (!m) return isManager(actor);
+    if (isSelf(actor, m.id) || !CHECKS["behaviors.receive"](actor, m)) return false;
+    if (isLeader(actor)) return true;
+    const d = headDept(actor);
+    return !!d && !HEAD_DEPT[m.role] && (m.department === d || m.department === "ambele" || !m.department);
+  },
+  // The member, TL / co-leader / mentors, and the head(s) who may record for them. target = the member row.
+  "behaviors.view": (actor, m) => !!m && (isSelf(actor, m.id) || isGlobalAssigner(actor) || CHECKS["behaviors.record"](actor, m)),
+  "behaviors.view_team": (actor) => isOversight(actor),
+  // Recorded by mistake: the author or TL / co-leader, never the one it is about. target = the behaviors row.
+  "behaviors.delete": (actor, b) => !!b && !isSelf(actor, b.member_id) &&
+    (isLeader(actor) || (isManager(actor) && isSelf(actor, b.recorded_by))),
+  // --- Roluri Non-Tehnic (domain/nontech-roles.js, docs/design-roluri-nontehnic.md) ---
+  // Who picks a team + role: active members / volunteers of Non-Tehnic or „ambele” (same rule as department
+  // assignments). target = the member row.
+  "nontech_roles.eligible": (actor, m) => !!actor && !!m && ["member", "volunteer"].includes(m.role) &&
+    ["non-tehnic", "ambele"].includes(m.department) && m.status === "activ",
+  // Only for themselves, while the round is open. target = the member row + { locked }; no target = „is eligible”.
+  "nontech_roles.choose": (actor, t) => !!actor && actor.status === "activ" &&
+    (t ? isSelf(actor, t.id) && !t.locked && CHECKS["nontech_roles.eligible"](actor, t) : CHECKS["nontech_roles.eligible"](actor, actor)),
+  // The head of Non-Tehnic + TL / co-leader: matrix, assign / override, lock, coordinators, groups, reminder.
+  "nontech_roles.manage": (actor) => isLeader(actor) || headOf(actor, "non-tehnic"),
+  // Who is in which team (profile, roster, AI tools): any active or paused account.
+  "nontech_roles.view": (actor) => !!actor && ["activ", "pauza"].includes(actor.status),
+  // Area lead of target.area (no target = of any area); the actor comes from withAreaLeads.
+  "nontech_roles.lead_area": (actor, t) => isAreaLead(actor, t && t.area),
+  // Giving a task to someone else: managers; an active Non-Tehnic coordinator / area lead to a member of their team.
+  // target (optional): { member_id, led_by_actor } — led_by_actor resolved by services/nontech-roles.leads().
+  "tasks.assign": (actor, t) => isManager(actor) ||
+    (!!t && !!t.led_by_actor && !!actor && actor.status === "activ" && !isSelf(actor, t.member_id)),
   "tasks.manage_any": (actor) => isManager(actor),
   // A7: everyone else sees only tasks assigned to them or created by them (also /api/reminders).
   "tasks.view_all": (actor) => isManager(actor),
@@ -91,7 +161,10 @@ const CHECKS = {
   "tasks.edit": (actor, task) => CHECKS["tasks.manage_any"](actor) || CHECKS["tasks.edit_own"](actor, task),
   // Mark done/pending, delete: the assignee or MANAGERS.
   "tasks.update_status": (actor, task) => CHECKS["tasks.manage_any"](actor) || (!!task && isSelf(actor, task.assigned_member_id)),
-  "tasks.delete": (actor, task) => CHECKS["tasks.update_status"](actor, task),
+  // The TikTok of Art. 29.4 is not the assignee's to delete, only to mark done.
+  "tasks.delete": (actor, task) => task && task.kind === "tiktok"
+    ? CHECKS["tasks.manage_any"](actor) && !isSelf(actor, task.assigned_member_id)
+    : CHECKS["tasks.update_status"](actor, task),
   "events.manage": (actor) => isManager(actor),
   // Art. 51.1: emergency meetings are convened only by Team Leader, Co-Leader or an active mentor.
   "events.manage_urgenta": (actor) => isLeader(actor) || (!!actor && actor.role === "mentor" && actor.status === "activ"),
@@ -168,6 +241,8 @@ const CHECKS = {
   // Resurse: bibliotecă comună; văd toți membrii (și mentorii), gestionează conducerea activă (decizie Luca 2026-10-16)
   "resources.view": (actor) => isActiveOrAlumni(actor) || isOversight(actor),
   "resources.manage": (actor) => isOversight(actor) && actor.status === "activ",
+  // Tehnic (Robot 3D + Simulări, docs/design-tehnic-3d.md): the robot design is team-internal -> every active account.
+  "tech.view": (actor) => !!actor && actor.status === "activ",
   // Onboarding (Art. 14, 43) + gestionare grupuri WhatsApp
   "onboarding.start": (actor) => isLeader(actor),
   "onboarding.manage": (actor) => isManager(actor), // Art. 43.1: coordonat de Șeful de Departament
@@ -189,6 +264,38 @@ const CHECKS = {
   "announcements.delete": (actor, a) => isLeader(actor) || (!!a && isSelf(actor, a.author_id) && actor.status === "activ"),
   // Termene (numărătoare inversă pe Acasă): TL / co-leader / șefii de departament.
   "deadlines.manage": (actor) => isManager(actor),
+
+  // --- Caiet de inginerie + Outreach (docs/design-caiet-outreach.md §4) ---
+  "notebook.view": (actor) => isActiveOrAlumni(actor),
+  "notebook.create": (actor) => !!actor && actor.status === "activ",
+  // target: { created_by, author_ids }: managers, or an active creator / listed author.
+  "notebook.edit": (actor, e) => isManager(actor) || (!!actor && actor.status === "activ" && !!e &&
+    (isSelf(actor, e.created_by) || (e.author_ids || []).map(Number).includes(Number(actor.id)))),
+  // target: { created_by }: managers, or the active creator.
+  "notebook.delete": (actor, e) => isManager(actor) || (!!actor && actor.status === "activ" && !!e && isSelf(actor, e.created_by)),
+  "outreach.view": (actor) => isActiveOrAlumni(actor),
+  // No "Outreach team" role yet: the non-tehnic department stands in („ambele” is everyone's default, it doesn't count).
+  "outreach.manage": (actor) => isManager(actor) || isNonTech(actor),
+  "sponsors.view": (actor) => isOversight(actor) || isNonTech(actor),
+  "sponsors.manage": (actor) => isManager(actor) || isNonTech(actor),
+  // Sponsorship amounts are financial data: TL / co-leader / heads / mentors only (they also set the amount).
+  "sponsors.view_amounts": (actor) => isOversight(actor),
+  // --- Buget (docs/design-buget.md; Art. 32, 46) ---
+  // Balance, totals per category, planned vs spent: every member still on the team.
+  "budget.view": (actor) => !!actor && ["activ", "pauza"].includes(actor.status),
+  // Line items (supplier, invoices, who paid, amount per sponsor): oversight + fundraisers.
+  "budget.view_details": (actor) => isOversight(actor) || isFundraiser(actor),
+  "budget.record_income": (actor) => isFundraiser(actor) || isManager(actor),
+  // Mentors oversee and approve (Art. 46.2), they do not record spending.
+  "budget.record_expense": (actor) => isManager(actor),
+  // target = the entry row { kind, created_by }: TL / co-leader, or its author while they may still record that kind.
+  "budget.edit": (actor, e) => isLeader(actor) ||
+    (!!e && isSelf(actor, e.created_by) && !!BUDGET_KINDS[e.kind] && CHECKS[BUDGET_KINDS[e.kind]](actor)),
+  // Soft delete only, Team Leader only (Art. 32.1, 32.4): money records stay traceable.
+  "budget.delete": (actor) => isIn(actor, ["team_leader"]),
+  "budget.manage_plan": (actor) => isLeader(actor), // Art. 46.1
+  // The ledger for the partner entity / the season report (Art. 46.3): same content as the details.
+  "budget.export": (actor) => CHECKS["budget.view_details"](actor),
 
   // --- Teme și grupuri (design-teme-grupuri.md §2) ---
   "groups.view_all": (actor) => isGlobalAssigner(actor) || !!headDept(actor),
@@ -227,6 +334,42 @@ const CHECKS = {
   // target: { status, mode, member_id, is_group_member }
   "submissions.work": (actor, t) => !!actor && !!t && t.status === "activa" &&
     (t.mode === "individual" ? isSelf(actor, t.member_id) : !!t.is_group_member),
+
+  // --- Inventar (docs/design-inventar.md §3) ---
+  "inventory.view": (actor) => !!actor && actor.status === "activ",
+  // Catalog, stock, robot BOM: active leadership + active members/volunteers of the technical department.
+  "inventory.edit": (actor) => isManager(actor) || (!!actor && actor.status === "activ" &&
+    ["member", "volunteer"].includes(actor.role) && INVENTORY_DEPTS.includes(actor.department)),
+  // „De cumpărat” lines and their status: same people today, kept separate so it can be narrowed later.
+  "inventory.order": (actor) => CHECKS["inventory.edit"](actor),
+  // AI photo drafts: create with inventory.edit; confirm/cancel your own (MANAGERS: anyone's). target = the draft row.
+  "inventory.draft": (actor, d) => CHECKS["inventory.edit"](actor) && (!d || isSelf(actor, d.created_by) || isManager(actor)),
+  // --- Portofoliu + interviu (docs/design-portofoliu.md §6) ---
+  "portfolio.view": (actor) => !!actor && actor.status === "activ",
+  // New/deleted pages, order, owners, deleting versions.
+  "portfolio.manage": (actor) => isPortfolioEditor(actor),
+  // A page's content fields: editors + the page's active owners. target = the page row with owner_ids.
+  "portfolio.edit_page": (actor, p) => isPortfolioEditor(actor) ||
+    (!!actor && actor.status === "activ" && !!p && (p.owner_ids || []).map(Number).includes(Number(actor.id))),
+  // Upload / recheck a PDF version: editors + active owners of any page. target: { is_page_owner }
+  "portfolio.upload_version": (actor, t) => isPortfolioEditor(actor) || (!!actor && actor.status === "activ" && !!t && !!t.is_page_owner),
+  "portfolio.rehearsals_manage": (actor) => isPortfolioEditor(actor),
+  // AI mock interview (the AI limits of ai-policy.js apply on top).
+  "interview.mock": (actor) => !!actor && actor.status === "activ",
+  // --- Program de lucru (docs/design-program-lucru.md §1.3) ---
+  "lab.view": (actor) => !!actor && actor.status === "activ",
+  // Own schedule only. target: { member_id }; no target = „may plan at all”.
+  "lab.plan": (actor, t) => !!actor && actor.status === "activ" && (!t || isSelf(actor, t.member_id)),
+  "lab.manage_closures": (actor) => isManager(actor),
+  // --- Calendar de postări (§2.2) ---
+  "posts.view": (actor) => !!actor && actor.status === "activ",
+  // target (optional) = the post { owner_ids, platform_owner_id }: its responsible members and its platform's owner
+  // edit it too. No target = „may create / edit posts in general”.
+  "posts.edit": (actor, p) => isManager(actor) || isMedia(actor) || (!!p && !!actor && actor.status === "activ" &&
+    ((p.owner_ids || []).map(Number).includes(Number(actor.id)) || isSelf(actor, p.platform_owner_id))),
+  "posts.manage_owners": (actor) => isLeader(actor) || headDept(actor) === "non-tehnic",
+  // --- Statistici (read-only team overview: logins, attendance, progress, AI usage) ---
+  "stats.view": (actor) => isLeader(actor),
 };
 
 const ACTIONS = Object.keys(CHECKS);
@@ -238,7 +381,15 @@ const UI_ACTIONS = [
   "warnings.record", "tasks.assign", "tasks.manage_any", "events.manage", "events.manage_urgenta",
   "documents.review", "documents.medical_other", "audit_log.view", "wa_groups.manage", "ai_usage.view",
   "ftc_manual.manage", "meetings.manage", "onboarding.start", "onboarding.manage", "photos.tag_any",
-  "photos.delete_any", "photos.publish", "deadlines.manage", "assignments.view_dept",
+  "photos.delete_any", "photos.publish", "deadlines.manage", "assignments.view_dept", "behaviors.record", "behaviors.view_team",
+  "inventory.view", "inventory.edit", "inventory.order",
+  "nontech_roles.choose", "nontech_roles.manage",
+  "notebook.create", "outreach.manage", "sponsors.view", "sponsors.view_amounts",
+  "portfolio.view", "portfolio.manage", "portfolio.rehearsals_manage",
+  "lab.view", "lab.manage_closures", "posts.view", "posts.edit", "posts.manage_owners",
+  "budget.view",
+  "tech.view",
+  "stats.view",
 ];
 function uiPermissions(actor) {
   return Object.fromEntries(UI_ACTIONS.map((a) => [a, can(actor, a)]));
@@ -258,4 +409,4 @@ function assertCan(actor, action, target, message) {
   }
 }
 
-module.exports = { ROLES, LEADERS, MANAGERS, OVERSIGHT, PRIVILEGED_ROLES, HEAD_DEPT, ACTIONS, UI_ACTIONS, isIn, isLeader, isManager, isOversight, isSelf, headOf, headSees, can, assertCan, uiPermissions };
+module.exports = { ROLES, LEADERS, MANAGERS, OVERSIGHT, PRIVILEGED_ROLES, HEAD_DEPT, ACTIONS, UI_ACTIONS, isIn, isLeader, isManager, isOversight, isSelf, isFundraiser, isAreaLead, headOf, headSees, can, assertCan, uiPermissions };

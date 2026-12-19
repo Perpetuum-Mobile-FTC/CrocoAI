@@ -1,5 +1,6 @@
 import { api } from "../api.js";
 import { esc, loadingHtml, errorHtml, emptyHtml, toast, openModal, busyOnClick, confirmDialog, fileField } from "../ui.js";
+import { icon } from "../icons.js";
 
 const MAX_BYTES = 50 * 1048576;
 const nf = new Intl.NumberFormat("ro-RO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -9,17 +10,17 @@ function fmtSize(n) {
   return `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 
-// Short text badge as icon: link or file type by mime / extension.
+// Icon by kind: link or file type (mime / extension).
 function iconFor(r) {
-  if (r.kind === "link") return "🔗";
+  if (r.kind === "link") return icon("link");
   const mime = (r.file && r.file.mime) || "";
   const name = ((r.file && r.file.name) || "").toLowerCase();
-  if (mime === "application/pdf" || name.endsWith(".pdf")) return "PDF";
-  if (/wordprocessing|msword/.test(mime) || /\.docx?$/.test(name)) return "DOC";
-  if (/presentation|powerpoint/.test(mime) || /\.pptx?$/.test(name)) return "PPT";
-  if (mime.startsWith("image/")) return "IMG";
-  if (/zip|compressed|x-7z|x-rar/.test(mime) || /\.(zip|7z|rar)$/.test(name)) return "ZIP";
-  return "FIȘ";
+  if (mime === "application/pdf" || name.endsWith(".pdf")) return icon("file-text");
+  if (/wordprocessing|msword/.test(mime) || /\.docx?$/.test(name)) return icon("file-text");
+  if (/presentation|powerpoint/.test(mime) || /\.pptx?$/.test(name)) return icon("presentation");
+  if (mime.startsWith("image/")) return icon("image");
+  if (/zip|compressed|x-7z|x-rar/.test(mime) || /\.(zip|7z|rar)$/.test(name)) return icon("archive");
+  return icon("file");
 }
 
 function domainOf(url) {

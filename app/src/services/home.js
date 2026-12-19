@@ -14,6 +14,12 @@ const absences = require("./absences");
 const documents = require("./documents");
 const applications = require("./applications");
 const registration = require("./registration");
+const behaviors = require("./behaviors");
+const inventory = require("./inventory");
+const nontechRoles = require("./nontech-roles");
+const portfolio = require("./portfolio");
+const labSchedule = require("./lab-schedule");
+const budget = require("./budget");
 
 function card(name, fn) {
   try { return fn(); }
@@ -56,6 +62,12 @@ function cardsFor(actor) {
   return { attendance: student, absence_request: student && can(actor, "absence.request"), documents: student };
 }
 
+// "Temele mele": active assignments the actor still has to do or redo (also the app icon badge, services/devices.js).
+function myOpenAssignments(actor) {
+  return assignments.list(actor, { scope: "mine", status: "activa" })
+    .filter((a) => a.my_submission && ["de_facut", "de_refacut"].includes(a.my_submission.status));
+}
+
 function summary(actor) {
   const cards = cardsFor(actor);
   return {
@@ -63,8 +75,7 @@ function summary(actor) {
     deadlines: card("deadlines", () => deadlines.list(actor)),
     announcements: card("announcements", () => announcements.list(actor, { limit: 3 })),
     can_publish: can(actor, "announcements.publish"),
-    assignments: card("assignments", () => assignments.list(actor, { scope: "mine", status: "activa" })
-      .filter((a) => a.my_submission && ["de_facut", "de_refacut"].includes(a.my_submission.status))
+    assignments: card("assignments", () => myOpenAssignments(actor)
       .sort((x, y) => (x.due_at || "9999").localeCompare(y.due_at || "9999"))
       .map((a) => ({ id: a.id, title: a.title, due_at: a.due_at, status: a.my_submission.status, target_label: a.target_label }))),
     todos: card("todos", () => tasks.list(actor, { mine: true, status: "pending" })
@@ -77,8 +88,17 @@ function summary(actor) {
     documents: !cards.documents ? null : card("documents", () => documents.myStatus(actor, actor.id)
       .filter((d) => !d.document || d.document.status === "respins")
       .map((d) => ({ key: d.key, title: d.title, status: d.document ? d.document.status : "lipsa" }))),
+    behaviors: !can(actor, "behaviors.receive", actor) ? null : card("behaviors", () => {
+      const b = behaviors.listFor(actor, actor.id);
+      return { season: b.season, counts: b.counts, tiktok: b.tiktok, items: b.items.slice(0, 3) };
+    }),
+    nontech_role: card("nontech_role", () => nontechRoles.homeCard(actor)),
     review: card("review", () => review(actor)),
+    inventory: !can(actor, "inventory.view") ? null : card("inventory", () => inventory.homeCard(actor)), // design-inventar.md §6
+    portfolio: card("portfolio", () => portfolio.myOpenPages(actor)), // design-portofoliu.md §5
+    lab_today: !can(actor, "lab.view") ? null : card("lab_today", () => labSchedule.today(actor)),
+    budget: card("budget", () => budget.homeCard(actor)),
   };
 }
 
-module.exports = { summary, review, cardsFor };
+module.exports = { summary, review, cardsFor, myOpenAssignments };

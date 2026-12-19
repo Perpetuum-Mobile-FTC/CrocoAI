@@ -82,7 +82,7 @@ async function answer({ actor, channel, chatId, text, isGroup = false, history }
   // Groups (A4): no confirmations there - only public answers.
   const confirmed = isGroup ? null : await pending.confirmIfAny(actor.id, chatId, text);
   if (confirmed) return { reply: confirmed, stage: "confirmed" };
-  const detReply = commands.tryHandle(actor, text, { isGroup });
+  const detReply = commands.tryHandle(actor, text, { isGroup, chatId });
   if (detReply) return { reply: detReply, stage: "command" };
   const { reply, notice } = await agent.runAgent({ actor, channel, chatId, text, history, isGroup });
   return { reply: reply || notice, notice, stage: "agent" };
@@ -128,4 +128,4 @@ function webPending(actor) {
   return pending.getPublic(actor.id, webChatId(actor));
 }
 
-module.exports = { handleMessage, answer, webHistory, webPending, claimWaMessage, memberByPhone, recordWaIncoming, UNKNOWN_SENDER_TEXT };
+module.exports = { handleMessage, answer, webHistory, webPending, claimWaMessage, memberByPhone, recordWaIncoming, saveWaReply, UNKNOWN_SENDER_TEXT };

@@ -6,8 +6,8 @@
 // only (no mass DMs).
 const db = require("../db");
 const { sendWhatsApp } = require("./wa-gateway");
-const notifications = require("./notifications");
 const { whatsappPhone } = require("./members");
+const { deliver } = require("./delivery");
 const attendance = require("./attendance");
 const { bucharestToUtcMs, utcToBucharest, addDays } = require("../domain/time");
 
@@ -18,38 +18,42 @@ let lastTickAt = null;
 
 function getLastTickAt() { return lastTickAt; }
 
-function notify(memberId, title, body, link) {
-  notifications.create(memberId, "reminder", title, body || null, link || null);
+// A member's personal reminder through delivery.deliver: in-app (first attempt only, so retries don't duplicate it)
+// + push, or WhatsApp on a verified phone (A3) when no push got through. -> delivered (or nothing to deliver it
+// to but the in-app notification); false = the WhatsApp gateway failed, retry next tick.
+async function deliverReminder(memberId, firstAttempt, { title, body, whatsappText }) {
+  const m = db.prepare("SELECT phone, phone_verified_at FROM members WHERE id = ?").get(memberId);
+  const r = await deliver(memberId, { type: "reminder", title, body, link: TASKS_LINK, whatsappText, inApp: firstAttempt, waVia: "direct" });
+  return r.push > 0 || r.whatsapp || !whatsappPhone(m);
 }
 
 // Legacy `reminders` rows not migrated to tasks (migration 018: phone-only targets). A target that is a member
-// gets WhatsApp only on a verified phone (A3), otherwise in-app only; a placeholder `pending-*` number never.
+// goes through deliverReminder; a bare phone gets WhatsApp directly; a placeholder `pending-*` number never.
 async function sendReminder(r) {
-  const member = r.target_member_id ? db.prepare("SELECT phone, phone_verified_at FROM members WHERE id = ?").get(r.target_member_id) : null;
-  const phone = member ? whatsappPhone(member) : (/^\d{8,15}$/.test(String(r.target_phone || "")) ? r.target_phone : null);
+  const phone = r.target_member_id ? null : (/^\d{8,15}$/.test(String(r.target_phone || "")) ? r.target_phone : null);
   if (!phone && !r.target_member_id) {
     db.prepare("UPDATE reminders SET failed = 1 WHERE id = ?").run(r.id); // nowhere to deliver it
     return;
   }
-  const ok = phone ? await sendWhatsApp(phone, `Reminder: ${r.message}`) : true;
+  const ok = r.target_member_id
+    ? await deliverReminder(r.target_member_id, !(r.attempts > 0), { title: "Reminder", body: r.message, whatsappText: `Reminder: ${r.message}` })
+    : await sendWhatsApp(phone, `Reminder: ${r.message}`);
   if (ok) {
     db.prepare("UPDATE reminders SET sent = 1 WHERE id = ?").run(r.id);
-    if (r.target_member_id) notify(r.target_member_id, "Reminder", r.message, TASKS_LINK);
   } else {
     const attempts = (r.attempts || 0) + 1;
     db.prepare("UPDATE reminders SET attempts = ?, failed = ? WHERE id = ?").run(attempts, attempts >= MAX_ATTEMPTS ? 1 : 0, r.id);
   }
 }
 
-// A task's reminder: WhatsApp + in-app to the assignee, once. No verified phone (pending-*, unverified - A3) ->
-// in-app only. Gateway failure -> retried next tick, failed after MAX_ATTEMPTS (like reminders).
+// A task's reminder to the assignee, once (deliverReminder). No verified phone (pending-*, unverified - A3) and no
+// app -> in-app only. Gateway failure -> retried next tick, failed after MAX_ATTEMPTS (like reminders).
 async function sendTaskReminder(t) {
-  const m = t.assigned_member_id ? db.prepare("SELECT phone, phone_verified_at FROM members WHERE id = ?").get(t.assigned_member_id) : null;
-  const phone = whatsappPhone(m);
-  const ok = phone ? await sendWhatsApp(phone, `Reminder: ${t.title}`) : true;
+  const ok = t.assigned_member_id
+    ? await deliverReminder(t.assigned_member_id, !(t.remind_attempts > 0), { title: "Reminder", body: t.title, whatsappText: `Reminder: ${t.title}` })
+    : true;
   if (ok) {
     db.prepare("UPDATE tasks SET reminded = 1 WHERE id = ?").run(t.id);
-    if (t.assigned_member_id) notify(t.assigned_member_id, "Reminder", t.title, TASKS_LINK);
   } else {
     const attempts = (t.remind_attempts || 0) + 1;
     db.prepare("UPDATE tasks SET remind_attempts = ?, remind_failed = ? WHERE id = ?").run(attempts, attempts >= MAX_ATTEMPTS ? 1 : 0, t.id);
@@ -78,7 +82,8 @@ function reminderRecipients(session) {
 async function broadcastEventReminder(title, startMs, when, session) {
   const text = `Eveniment "${title}" ${when} (${new Date(startMs).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest" })}).`;
   if (process.env.TEAM_GROUP_ID) await sendWhatsApp(process.env.TEAM_GROUP_ID, text);
-  for (const id of reminderRecipients(session)) notify(id, "Eveniment " + when, title, "/calendar");
+  // In-app + push only: WhatsApp gets the one group message above, never mass DMs.
+  await Promise.all(reminderRecipients(session).map((id) => deliver(id, { type: "reminder", title: "Eveniment " + when, body: title, link: "/calendar" })));
 }
 
 // 24 h and 1 h before start. If created with <1 h to go, only the 1 h message fires (both flags get set
@@ -145,13 +150,16 @@ async function tick(now = new Date()) {
       const dueTasks = db.prepare("SELECT * FROM tasks WHERE status = 'pending' AND due_date = ? AND reminded_due = 0").all(todayStr);
       for (const t of dueTasks) {
         if (t.assigned_member_id) {
-          const phone = whatsappPhone(db.prepare("SELECT phone, phone_verified_at FROM members WHERE id = ?").get(t.assigned_member_id));
-          if (phone) await sendWhatsApp(phone, `Taskul "${t.title}" e scadent azi.`);
-          notify(t.assigned_member_id, "Task scadent azi", t.title, TASKS_LINK);
+          await deliver(t.assigned_member_id, { type: "reminder", title: "Task scadent azi", body: t.title, link: TASKS_LINK,
+            whatsappText: `Taskul "${t.title}" e scadent azi.`, waVia: "direct" });
         }
         db.prepare("UPDATE tasks SET reminded_due = 1 WHERE id = ?").run(t.id);
       }
     }
+
+    // Portofoliu: owners of a page due today (docs/design-portofoliu.md §5).
+    try { await require("./portfolio").remindDuePages(now); }
+    catch (err) { console.error("[REMINDERS] portfolio:", err.message); }
 
     // Expired pending registrations / old code sends (security package A3).
     try { require("./registration").cleanup(now); }
@@ -160,6 +168,10 @@ async function tick(now = new Date()) {
     // Teme: 24h reminders + overdue summary (design-teme-grupuri.md §3).
     try { require("./assignment-notify").runDue(now); }
     catch (err) { console.error("[REMINDERS] assignments:", err.message); }
+
+    // Calendar de postări: before a planned post + metrics after publishing (in-app + push only).
+    try { require("./social-posts").runReminders(now); }
+    catch (err) { console.error("[REMINDERS] posts:", err.message); }
 
     // GDPR retention (cleanup F1, rules.RETENTION): once a day from 03:00 Bucharest.
     try { require("./retention").runDaily(now); }

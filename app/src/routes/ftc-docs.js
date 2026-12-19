@@ -28,6 +28,12 @@ router.get("/manual-version", wrap((req, res) => {
   res.json(ftcDocs.manualVersionFor(req.user));
 }));
 
+router.get("/regulament-npe.pdf", wrap((req, res) => {
+  const pdf = ftcDocs.npePdfFor(req.user);
+  if (!pdf) return res.status(404).json({ error: "Document negăsit." });
+  res.type("application/pdf").set("Content-Disposition", 'inline; filename="Regulament-NpE-2026-2027.pdf"').send(pdf);
+}));
+
 // Full status + history for the Admin "Manual FTC" panel (LEADERS only - enforced in the service).
 router.get("/manual-status", wrap((req, res) => {
   res.json(ftcManualUpdater.getStatus(req.user));

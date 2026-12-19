@@ -1,11 +1,12 @@
 // Anunțuri (docs/design-pachet-b.md B1/B2, Art. 23.1): replaces the old chat "Anunțuri" channel.
-// Who publishes / who sees: policy.js (announcements.*). Publishing notifies every recipient in the platform
-// and, only for the whole team and only when asked, posts once on the team's WhatsApp group (TEAM_GROUP_ID).
+// Who publishes / who sees: policy.js (announcements.*). Publishing notifies every recipient in the platform (+ push
+// to their app) and, only for the whole team and only when asked, posts once on the team's WhatsApp group (TEAM_GROUP_ID).
 const db = require("../db");
 const { DomainError } = require("../domain/errors");
 const { assertCan, can } = require("../domain/policy");
 const notifications = require("./notifications");
 const waGateway = require("./wa-gateway"); // namespace import so tests can mock sendWhatsApp
+const { deliver } = require("./delivery");
 
 const AUDIENCES = { echipa: "Toată echipa", tehnic: "Departamentul tehnic", "non-tehnic": "Departamentul non-tehnic" };
 const TITLE_MAX = 200;
@@ -43,6 +44,14 @@ function insert(authorId, { title, body, audience }) {
   return a;
 }
 
+// After the insert transaction committed: push to the recipients' apps (in-app rows already written by insert).
+// Push only, never WhatsApp DMs - the WhatsApp side of an announcement is the one group post. Not awaited.
+function pushToRecipients(a) {
+  for (const id of recipientIds(a)) {
+    if (id !== a.author_id) deliver(id, { type: "announcement", title: `Anunț: ${a.title}`, link: LINK, inApp: false });
+  }
+}
+
 // data: { title, body, audience = "echipa", send_whatsapp }. Returns the announcement + { whatsapp: "sent"|"failed"|"not_configured"|null }.
 async function publish(actor, data) {
   const d = data || {};
@@ -58,6 +67,7 @@ async function publish(actor, data) {
   if (sendWhatsApp && audience !== "echipa") throw new DomainError("INVALID", "Pe grupul de WhatsApp se trimit doar anunțurile pentru toată echipa.");
 
   const a = db.transaction(() => insert(actor.id, { title, body, audience }))();
+  pushToRecipients(a);
   let whatsapp = null;
   if (sendWhatsApp) {
     if (!process.env.TEAM_GROUP_ID) whatsapp = "not_configured";
@@ -71,7 +81,9 @@ async function publish(actor, data) {
 function publishSystem(title, body) {
   const t = String(title || "").trim().slice(0, TITLE_MAX);
   if (!t) return null;
-  return db.transaction(() => insert(null, { title: t, body: String(body || "").trim().slice(0, BODY_MAX), audience: "echipa" }))();
+  const a = db.transaction(() => insert(null, { title: t, body: String(body || "").trim().slice(0, BODY_MAX), audience: "echipa" }))();
+  pushToRecipients(a);
+  return a;
 }
 
 function get(actor, id) {

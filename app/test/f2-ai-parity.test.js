@@ -36,6 +36,11 @@ before(async () => {
   eventsSvc.create(M.tl, { title: "Prea departe", start_time: soon(40), type: "eveniment" });
   await announcements.publish(M.tl, { title: "Anunț paritate", body: "text", audience: "echipa" });
   await announcements.publish(M.tl, { title: "Doar non-tehnic", audience: "non-tehnic" });
+  require("../src/services/behaviors").record(M.tl, { member_ids: [M.member.id], key: "rob_cod", note: "autonom" });
+  require("../src/services/nontech-roles").choose(M.other, { team: "media", primary_role: "social_media", secondary_role: "pregatire_interviu" });
+  const budget = require("../src/services/budget");
+  budget.createEntry(M.tl, { kind: "incasare", amount: "2000", source_type: "sponsor", source_name: "Firma Paritate" });
+  budget.createEntry(M.tl, { kind: "cheltuiala", amount: "120", currency: "USD", exchange_rate: "4.6", category: "piese_robot", description: "Servo", status: "platita" });
   Object.assign(ctx, {
     M,
     task: (owner) => tasksSvc.create(M.tl, { title: `T ${owner.id}`, assigned_member_id: owner.id }),

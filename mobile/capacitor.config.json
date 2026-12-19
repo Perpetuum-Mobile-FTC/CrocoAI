@@ -1,0 +1,34 @@
+{
+  "appId": "tech.perpetuummobile.crocoai",
+  "appName": "CrocoAI",
+  "webDir": "www",
+  "server": {
+    "url": "https://crocoai.perpetuummobile.tech",
+    "allowNavigation": [
+      "crocoai.perpetuummobile.tech"
+    ],
+    "errorPath": "index.html"
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "android": {
+    "includePlugins": [
+      "@aparajita/capacitor-biometric-auth",
+      "@capacitor/app",
+      "@capacitor/browser",
+      "@capacitor/filesystem",
+      "@capawesome/capacitor-app-shortcuts",
+      "@capawesome/capacitor-badge"
+    ]
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "alert",
+        "sound",
+        "badge"
+      ]
+    }
+  }
+}

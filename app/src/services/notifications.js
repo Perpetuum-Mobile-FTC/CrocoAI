@@ -6,8 +6,11 @@ const { can } = require("../domain/policy");
 function list(actor) {
   const notifications = db.prepare("SELECT * FROM notifications WHERE member_id = ? ORDER BY created_at DESC LIMIT 50").all(actor.id)
     .map((n) => ({ ...n, read: !!n.read }));
-  const unread_count = db.prepare("SELECT COUNT(*) c FROM notifications WHERE member_id = ? AND read = 0").get(actor.id).c;
-  return { unread_count, notifications };
+  return { unread_count: unreadCount(actor.id), notifications };
+}
+
+function unreadCount(memberId) {
+  return db.prepare("SELECT COUNT(*) c FROM notifications WHERE member_id = ? AND read = 0").get(memberId).c;
 }
 
 function markRead(actor, id) {
@@ -31,14 +34,11 @@ function notifyCrisisSignal(member) {
   const title = "Semnal de siguranță AI";
   const body = `Asistentul AI a detectat un posibil semnal de criză în conversația cu ${member.full_name}. ` +
     `Conținutul NU e păstrat — verifică direct cu persoana.`;
-  for (const r of recipients) create(r.id, "ai_crisis", title, body, null);
-  // Also on WhatsApp (verified phones only, A3): an in-app notification can sit unread for days. No content.
-  const { sendWhatsApp } = require("./wa-gateway");
-  const { whatsappPhone } = require("./members");
+  // In-app + push AND WhatsApp (verified phones only, A3), always: an in-app notification can sit unread for days. No content.
+  const { deliver } = require("./delivery");
   for (const r of recipients) {
-    const phone = whatsappPhone(r);
-    if (phone) sendWhatsApp(phone, `⚠️ ${title}: ${body}`).catch(() => {});
+    deliver(r.id, { type: "ai_crisis", title, body, link: null, whatsappText: `⚠️ ${title}: ${body}`, alwaysWhatsapp: true, waVia: "direct" });
   }
 }
 
-module.exports = { list, markRead, markAllRead, create, notifyCrisisSignal };
+module.exports = { list, unreadCount, markRead, markAllRead, create, notifyCrisisSignal };

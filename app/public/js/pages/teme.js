@@ -227,15 +227,28 @@ function openEditModal(a, reload) {
   });
 }
 
+// Link label: hostname + path, shortened when long (full URL stays in title).
+function linkLabel(url) {
+  try {
+    const u = new URL(url);
+    const rest = (u.pathname === "/" ? "" : u.pathname) + u.search;
+    return u.hostname + (rest.length > 30 ? `${rest.slice(0, 30)}…` : rest);
+  } catch { return url.length > 50 ? `${url.slice(0, 50)}…` : url; }
+}
+
 function filesByVersion(sub, editable, subId) {
-  if (!sub.files.length) return `<p class="muted small">Niciun fișier încă.</p>`;
-  const versions = [...new Set(sub.files.map((f) => f.version))];
+  const links = sub.links || [];
+  if (!sub.files.length && !links.length) return `<p class="muted small">Nimic predat încă.</p>`;
+  const versions = [...new Set([...sub.files, ...links].map((f) => f.version))].sort((x, y) => x - y);
   return versions.map((v) => `
     <div class="field-label">${v > sub.current_version ? "Ciornă (nepredată)" : `Versiunea ${v}`}</div>
     <ul class="plain-list">${sub.files.filter((f) => f.version === v).map((f) => `
       <li><a href="/api/submissions/${subId}/files/${f.id}" download>${esc(f.filename)}</a>
         <span class="muted small">${fmtSize(f.size)} · ${esc(f.uploaded_by_name || "")}</span>
-        ${editable && v > sub.current_version ? `<button class="btn-icon" data-delfile="${f.id}" title="Șterge" aria-label="Șterge ${esc(f.filename)}">&times;</button>` : ""}</li>`).join("")}</ul>`).join("");
+        ${editable && v > sub.current_version ? `<button class="btn-icon" data-delfile="${f.id}" title="Șterge" aria-label="Șterge ${esc(f.filename)}">&times;</button>` : ""}</li>`).join("")}${links.filter((l) => l.version === v).map((l) => `
+      <li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.url)}">${esc(linkLabel(l.url))}</a>
+        <span class="muted small">link · ${esc(l.uploaded_by_name || "")}</span>
+        ${editable && v > sub.current_version ? `<button class="btn-icon" data-dellink="${l.id}" title="Șterge" aria-label="Șterge linkul ${esc(linkLabel(l.url))}">&times;</button>` : ""}</li>`).join("")}</ul>`).join("");
 }
 
 function renderMine(el, a, sub, groupMembers, reload) {
@@ -255,7 +268,8 @@ function renderMine(el, a, sub, groupMembers, reload) {
         </select>` : ""}
       </label>`).join("")}</div>` : ""}
     ${filesByVersion(sub, editable, sub.id)}
-    ${editable || submitted ? `<div class="upload-drop" id="t-drop">${submitted ? "Ai uitat ceva? Adaugă fișiere la predare: trage-le aici" : "Trage fișierele aici"} sau <label class="file-upload-btn text-link">alege fișiere<input type="file" id="t-upload" multiple class="sr-only"></label> (max 25 MB/fișier)</div>` : ""}
+    ${editable || submitted ? `<div class="upload-drop" id="t-drop">${submitted ? "Ai uitat ceva? Adaugă fișiere la predare: trage-le aici" : "Trage fișierele aici"} sau <label class="file-upload-btn text-link">alege fișiere<input type="file" id="t-upload" multiple class="sr-only"></label> (max 25 MB/fișier)</div>
+    <div class="link-add"><input class="input" type="url" id="t-link" inputmode="url" aria-label="Adaugă un link" placeholder="https://… (link)"><button class="btn btn-ghost" id="t-addlink">Adaugă link</button></div>` : ""}
     ${editable ? `<button class="btn" id="t-submit">Predau</button>` : ""}
     ${submitted ? `<button class="btn btn-ghost" id="t-unsubmit">Anulez predarea</button>` : ""}
   </div>`;
@@ -271,6 +285,24 @@ function renderMine(el, a, sub, groupMembers, reload) {
   el.querySelectorAll("[data-delfile]").forEach((b) => b.addEventListener("click", async () => {
     try { await api.del(`/api/submissions/${sub.id}/files/${b.dataset.delfile}`); reload(); } catch (e) { toast(e.message, "error"); }
   }));
+  el.querySelectorAll("[data-dellink]").forEach((b) => b.addEventListener("click", async () => {
+    try { await api.del(`/api/submissions/${sub.id}/links/${b.dataset.dellink}`); reload(); } catch (e) { toast(e.message, "error"); }
+  }));
+  const linkInput = el.querySelector("#t-link");
+  const addLink = async () => {
+    const url = linkInput.value.trim();
+    if (!url) return;
+    try {
+      await api.post(`/api/submissions/${sub.id}/links`, { url });
+      linkInput.value = "";
+      toast("Link adăugat", "success");
+      reload();
+    } catch (e) { toast(e.message, "error"); }
+  };
+  if (linkInput) {
+    busyOnClick(el.querySelector("#t-addlink"), addLink);
+    linkInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addLink(); } });
+  }
   const upload = async (fileList) => {
     const picked = [...fileList]; // FileList can be emptied once the input resets
     if (!picked.length) return;
@@ -306,12 +338,12 @@ function renderSubmissions(el, a, reload) {
   el.innerHTML = `<div class="card">
     <div class="card-header"><h3>Predări</h3>${progressHtml(a.progress)}</div>
     <div class="table-scroll"><table class="data-table stack-table">
-      <thead><tr><th>${a.mode === "grup" ? "Grup" : "Membru"}</th><th>Status</th><th>Predat</th><th>Fișiere</th><th></th></tr></thead>
+      <thead><tr><th>${a.mode === "grup" ? "Grup" : "Membru"}</th><th>Status</th><th>Predat</th><th>Fișiere și linkuri</th><th></th></tr></thead>
       <tbody>${a.submissions.map((s) => `<tr>
         <td data-label="${a.mode === "grup" ? "Grup" : "Membru"}">${esc(s.member_name || a.target_label)}</td>
         <td data-label="Status">${statusBadge(s.status)}</td>
         <td data-label="Predat">${s.submitted_at ? esc(fmtDateTime(s.submitted_at)) : "—"} ${s.late ? `<span class="badge badge-warn">Întârziat</span>` : ""}</td>
-        <td data-label="Fișiere">${s.files.length}</td>
+        <td data-label="Fișiere și linkuri">${s.files.length + (s.links || []).length}</td>
         <td class="stack-action"><button class="btn btn-small ${s.status === "predat" ? "" : "btn-ghost"}" data-open="${s.id}">${s.status === "predat" && a.can_review ? "Verifică" : "Vezi"}</button></td>
       </tr>`).join("")}</tbody></table></div></div>`;
   el.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {

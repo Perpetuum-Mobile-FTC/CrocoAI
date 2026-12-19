@@ -32,12 +32,18 @@ const EXPECTED = {
   "members.manage": T(ACTIVE(LEADERS)),
   "members.manage_privileged": T(ACTIVE(["team_leader"])),
   "members.restore_team_leader": T(ACTIVE(["co_leader"])),
+  "members.remove": [
+    ["other member", { id: OTHER, role: "member" }, ACTIVE(GLOBAL)],
+    ["other mentor", { id: OTHER, role: "mentor" }, ACTIVE(["team_leader"])],
+    ["self", { id: SELF, role: "member" }, NONE],
+  ],
   "registration.limit_alert": T(ACTIVE(["team_leader"])),
   "members.edit_account": [["self (privileged)", { id: SELF, role: "team_leader" }, ANY], ["other member", { id: OTHER, role: "member" }, ANY],
     ["other privileged", { id: OTHER, role: "mentor" }, ACTIVE(["team_leader"])]],
   "members.change_role": [["self", { member_id: SELF }, ACTIVE(["team_leader"])], ["other", { member_id: OTHER }, ANY]],
   "members.view_contacts": [["other", { id: OTHER }, ACTIVE(OVERSIGHT)], ["self", { id: SELF }, ANY], ["-", undefined, ACTIVE(OVERSIGHT)]],
   "members.view_directory": T(ANY),
+  "devices.manage": [["self", { member_id: SELF }, NOT_LEFT], ["other", { member_id: OTHER }, NONE]],
   "members.view_activity": T(ACTIVE(OVERSIGHT)),
   "attendance.mark": [["-", undefined, ACTIVE(MANAGERS)], ["dept", { dept: "tehnic" }, ACTIVE(MANAGERS)]],
   "attendance.view_all": T(ACTIVE(OVERSIGHT)),
@@ -47,13 +53,57 @@ const EXPECTED = {
   "absences.view": [["all", undefined, ACTIVE(OVERSIGHT)], ["other", { member_id: OTHER }, ACTIVE(OVERSIGHT)], ["self", { member_id: SELF }, ANY]],
   "warnings.record": T(ACTIVE(LEADERS)),
   "warnings.view": [["other", { member_id: OTHER }, ACTIVE(OVERSIGHT)], ["self", { member_id: SELF }, ANY]],
-  "tasks.assign": T(ACTIVE(MANAGERS)),
+  "behaviors.receive": [
+    ["member", { id: OTHER, role: "member", status: "activ" }, ANY], ["head", { id: OTHER, role: "head_tech", status: "pauza" }, ANY],
+    ["left", { id: OTHER, role: "member", status: "iesit" }, NONE], ["mentor", { id: OTHER, role: "mentor", status: "activ" }, NONE],
+    ["co-leader", { id: OTHER, role: "co_leader", status: "activ" }, NONE],
+  ],
+  "behaviors.record": [
+    ["-", undefined, ACTIVE(MANAGERS)],
+    ["tehnic member", { id: OTHER, role: "member", department: "tehnic", status: "activ" }, ACTIVE([...LEADERS, "head_tech"])],
+    ["non-tehnic volunteer", { id: OTHER, role: "volunteer", department: "non-tehnic", status: "activ" }, ACTIVE([...LEADERS, "head_nontech"])],
+    ["ambele", { id: OTHER, role: "member", department: "ambele", status: "activ" }, ACTIVE(MANAGERS)],
+    ["a head", { id: OTHER, role: "head_nontech", department: "ambele", status: "activ" }, ACTIVE(LEADERS)],
+    ["co-leader", { id: OTHER, role: "co_leader", department: "ambele", status: "activ" }, NONE],
+    ["left", { id: OTHER, role: "member", department: "tehnic", status: "iesit" }, NONE],
+    ["self", { id: SELF, role: "member", department: "tehnic", status: "activ" }, NONE],
+  ],
+  "behaviors.view": [
+    ["self", { id: SELF, role: "member", department: "tehnic", status: "activ" }, ANY],
+    ["tehnic member", { id: OTHER, role: "member", department: "tehnic", status: "activ" }, ACTIVE([...GLOBAL, "head_tech"])],
+    ["a head", { id: OTHER, role: "head_nontech", department: "non-tehnic", status: "activ" }, ACTIVE(GLOBAL)],
+  ],
+  "behaviors.view_team": T(ACTIVE(OVERSIGHT)),
+  "behaviors.delete": [
+    ["author", { member_id: OTHER, recorded_by: SELF }, ACTIVE(MANAGERS)], ["other's", { member_id: OTHER, recorded_by: 3 }, ACTIVE(LEADERS)],
+    ["about self", { member_id: SELF, recorded_by: OTHER }, NONE],
+  ],
+  "nontech_roles.eligible": [
+    ["nt member", { id: OTHER, role: "member", department: "non-tehnic", status: "activ" }, ANY],
+    ["ambele volunteer", { id: OTHER, role: "volunteer", department: "ambele", status: "activ" }, ANY],
+    ["tehnic member", { id: OTHER, role: "member", department: "tehnic", status: "activ" }, NONE],
+    ["paused", { id: OTHER, role: "member", department: "non-tehnic", status: "pauza" }, NONE],
+    ["head", { id: OTHER, role: "head_nontech", department: "non-tehnic", status: "activ" }, NONE],
+  ],
+  "nontech_roles.choose": [
+    ["-", undefined, NONE], // the matrix actor has no department: not eligible
+    ["self, open", { id: SELF, role: "member", department: "non-tehnic", status: "activ", locked: false }, ALL_ACTIVE], // target = the actor's own row
+    ["self, locked", { id: SELF, role: "member", department: "non-tehnic", status: "activ", locked: true }, NONE],
+    ["other", { id: OTHER, role: "member", department: "non-tehnic", status: "activ", locked: false }, NONE],
+  ],
+  "nontech_roles.manage": T(ACTIVE([...LEADERS, "head_nontech"])),
+  "nontech_roles.view": T(ACTIVE_OR_PAUSED),
+  "nontech_roles.lead_area": [["-", undefined, NONE], ["tiktok", { area: "tiktok" }, NONE]], // needs actor.area_leads
+  "tasks.assign": [["-", undefined, ACTIVE(MANAGERS)], ["led member", { member_id: OTHER, led_by_actor: true }, ALL_ACTIVE],
+    ["not led", { member_id: OTHER, led_by_actor: false }, ACTIVE(MANAGERS)], ["self, led", { member_id: SELF, led_by_actor: true }, ACTIVE(MANAGERS)]],
   "tasks.manage_any": T(ACTIVE(MANAGERS)),
   "tasks.view_all": T(ACTIVE(MANAGERS)),
   "tasks.edit_own": [["own", { created_by: SELF, assigned_member_id: SELF }, ANY], ["assigned", { created_by: OTHER, assigned_member_id: SELF }, NONE]],
   "tasks.edit": [["own", { created_by: SELF, assigned_member_id: SELF }, ANY], ["assigned", { created_by: OTHER, assigned_member_id: SELF }, ACTIVE(MANAGERS)]],
   "tasks.update_status": [["assignee", { created_by: OTHER, assigned_member_id: SELF }, ANY], ["other", { created_by: SELF, assigned_member_id: OTHER }, ACTIVE(MANAGERS)]],
-  "tasks.delete": [["assignee", { created_by: OTHER, assigned_member_id: SELF }, ANY], ["other", { created_by: SELF, assigned_member_id: OTHER }, ACTIVE(MANAGERS)]],
+  "tasks.delete": [["assignee", { created_by: OTHER, assigned_member_id: SELF }, ANY], ["other", { created_by: SELF, assigned_member_id: OTHER }, ACTIVE(MANAGERS)],
+    ["TikTok of the actor", { kind: "tiktok", created_by: OTHER, assigned_member_id: SELF }, NONE],
+    ["TikTok of another", { kind: "tiktok", created_by: OTHER, assigned_member_id: OTHER }, ACTIVE(MANAGERS)]],
   "events.manage": T(ACTIVE(MANAGERS)),
   "events.manage_urgenta": T(ACTIVE(GLOBAL)), // Art. 51.1
   "reminders.create_self": T(ANY),
@@ -111,6 +161,7 @@ const EXPECTED = {
   "photos.download_original": [["own", { uploaded_by: SELF }, ANY], ["other's", { uploaded_by: OTHER }, ACTIVE(LEADERS)]],
   "resources.view": T(NOT_LEFT),
   "resources.manage": T(ACTIVE(OVERSIGHT)),
+  "tech.view": T(ALL_ACTIVE),
   "onboarding.start": T(ACTIVE(LEADERS)),
   "onboarding.manage": T(ACTIVE(MANAGERS)), // Art. 43.1
   "onboarding.view": [["other", { member_id: OTHER }, ACTIVE(MANAGERS)], ["self", { member_id: SELF }, ANY]],
@@ -121,6 +172,34 @@ const EXPECTED = {
   ],
   "announcements.delete": [["other's", { author_id: OTHER }, ACTIVE(LEADERS)], ["own", { author_id: SELF }, ALL_ACTIVE]],
   "deadlines.manage": T(ACTIVE(MANAGERS)),
+  // Caiet + Outreach (docs/design-caiet-outreach.md §4). The matrix actor has no department: the non-tehnic
+  // department rights of outreach.manage / sponsors.* are checked in test/outreach.test.js.
+  "notebook.view": T(NOT_LEFT),
+  "notebook.create": T(ALL_ACTIVE),
+  "notebook.edit": [
+    ["creator", { created_by: SELF, author_ids: [] }, ALL_ACTIVE],
+    ["listed author", { created_by: OTHER, author_ids: [SELF] }, ALL_ACTIVE],
+    ["someone else's", { created_by: OTHER, author_ids: [OTHER] }, ACTIVE(MANAGERS)],
+  ],
+  "notebook.delete": [["creator", { created_by: SELF }, ALL_ACTIVE], ["someone else's", { created_by: OTHER }, ACTIVE(MANAGERS)]],
+  "outreach.view": T(NOT_LEFT),
+  "outreach.manage": T(ACTIVE(MANAGERS)),
+  "sponsors.view": T(ACTIVE(OVERSIGHT)),
+  "sponsors.manage": T(ACTIVE(MANAGERS)),
+  "sponsors.view_amounts": T(ACTIVE(OVERSIGHT)),
+  // Buget (docs/design-buget.md). Fundraiser = MANAGERS until the „Parteneriate & Finanțare” team is wired in.
+  "budget.view": T(ACTIVE_OR_PAUSED),
+  "budget.view_details": T(ACTIVE(OVERSIGHT)),
+  "budget.record_income": T(ACTIVE(MANAGERS)),
+  "budget.record_expense": T(ACTIVE(MANAGERS)),
+  "budget.edit": [
+    ["own expense", { kind: "cheltuiala", created_by: SELF }, ACTIVE(MANAGERS)],
+    ["other's expense", { kind: "cheltuiala", created_by: OTHER }, ACTIVE(LEADERS)],
+    ["own income", { kind: "incasare", created_by: SELF }, ACTIVE(MANAGERS)],
+  ],
+  "budget.delete": T(ACTIVE(["team_leader"])),
+  "budget.manage_plan": T(ACTIVE(LEADERS)), // Art. 46.1
+  "budget.export": T(ACTIVE(OVERSIGHT)),
   "groups.view_all": T(ACTIVE(OVERSIGHT)),
   "groups.manage": [["-", undefined, ACTIVE(OVERSIGHT)], ["tehnic", { department: "tehnic" }, ACTIVE([...GLOBAL, "head_tech"])]],
   "assignments.create": [
@@ -143,6 +222,33 @@ const EXPECTED = {
     ["someone else's", { status: "activa", mode: "individual", member_id: OTHER }, NONE],
     ["closed", { status: "inchisa", mode: "individual", member_id: SELF }, NONE],
   ],
+  // Inventar: the actor here has no department, so members appear only via test/inventory.test.js (tehnic/ambele).
+  "inventory.view": T(ALL_ACTIVE),
+  "inventory.edit": T(ACTIVE(MANAGERS)),
+  "inventory.order": T(ACTIVE(MANAGERS)),
+  "inventory.draft": [["-", undefined, ACTIVE(MANAGERS)], ["own", { created_by: SELF }, ACTIVE(MANAGERS)], ["other's", { created_by: OTHER }, ACTIVE(MANAGERS)]],
+  // Portofoliu (design-portofoliu.md §6). The actor here has no department: the non-tehnic editors are covered
+  // in portfolio.test.js (department is a second dimension).
+  "portfolio.view": T(ALL_ACTIVE),
+  "portfolio.manage": T(ACTIVE(MANAGERS)),
+  "portfolio.edit_page": [["owner", { owner_ids: [SELF] }, ALL_ACTIVE], ["not owner", { owner_ids: [OTHER] }, ACTIVE(MANAGERS)]],
+  "portfolio.upload_version": [["page owner", { is_page_owner: true }, ALL_ACTIVE], ["no page", { is_page_owner: false }, ACTIVE(MANAGERS)]],
+  "portfolio.rehearsals_manage": T(ACTIVE(MANAGERS)),
+  "interview.mock": T(ALL_ACTIVE),
+  // Program de lucru + Calendar de postări (docs/design-program-lucru.md)
+  "lab.view": T(ALL_ACTIVE),
+  "lab.plan": [["-", undefined, ALL_ACTIVE], ["self", { member_id: SELF }, ALL_ACTIVE], ["other", { member_id: OTHER }, NONE]],
+  "lab.manage_closures": T(ACTIVE(MANAGERS)),
+  "posts.view": T(ALL_ACTIVE),
+  // The matrix actor has no department: „Media” (non-tehnic / ambele members) is covered in test/postari.test.js.
+  "posts.edit": [
+    ["-", undefined, ACTIVE(MANAGERS)],
+    ["someone else's post", { owner_ids: [OTHER], platform_owner_id: OTHER }, ACTIVE(MANAGERS)],
+    ["responsible for it", { owner_ids: [OTHER, SELF], platform_owner_id: null }, ALL_ACTIVE],
+    ["owner of its platform", { owner_ids: [], platform_owner_id: SELF }, ALL_ACTIVE],
+  ],
+  "posts.manage_owners": T(ACTIVE([...LEADERS, "head_nontech"])),
+  "stats.view": T(ACTIVE(LEADERS)), // Statistici: TL + co-leader only
 };
 
 test("every policy action has an entry in the expected-outcome table (and no stale entries)", () => {

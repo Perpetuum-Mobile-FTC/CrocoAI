@@ -29,7 +29,6 @@ const FIELD_LABELS = {
   gdpr_ack: "confirmarea informării GDPR",
   regulament_ack: "acceptarea Regulamentului intern",
   guardian_ack: "acordul părintelui/tutorelui",
-  username: "username",
   password: "parola",
 };
 
@@ -37,7 +36,6 @@ const FIELD_LABELS = {
 const ROLE_CHOICES = ["recrut", "membru", "head_tech", "head_nontech", "co_leader", "team_leader", "mentor"];
 const OTHER_SCHOOL = "Altă școală";
 const SCHOOLS = [...TEAM.schools, OTHER_SCHOOL]; // the team's schools: src/domain/team.js
-const USERNAME_RE = /^[a-z0-9.-]{3,30}$/;
 
 // Accepts "dd.mm.yyyy" or ISO "yyyy-mm-dd". Returns ISO or null.
 function parseBirthdate(raw) {
@@ -176,11 +174,6 @@ function validateRegistration(input) {
   const digits = data.phone ? normalizePhone(data.phone) : null;
   if (!digits) errors.phone = "Numărul de telefon nu este valid.";
   else value.phone = digits;
-
-  const username = String(data.username || "").trim().toLowerCase();
-  if (!USERNAME_RE.test(username) || !/[a-z]/.test(username)) errors.username = "Username: 3-30 caractere, doar litere mici, cifre, punct și cratimă, cu cel puțin o literă.";
-  else if (normalizePhone(username)) errors.username = "Username-ul nu poate fi un număr de telefon.";
-  else value.username = username;
 
   const password = String(data.password || "");
   const pwError = passwordError(password); // the one password policy (rules.js, A1)

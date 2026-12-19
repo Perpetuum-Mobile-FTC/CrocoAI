@@ -1,5 +1,10 @@
 // Registration page (moved out of inscriere.html: CSP without 'unsafe-inline' for scripts). Two steps since
 // security package A3: the form sends a WhatsApp code, the code creates the account.
+// Registration is web only: the iOS/Android app (Capacitor shell) sends anyone landing here back to the login.
+if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+  location.replace("/login");
+}
+
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 function computeIsMinor(iso) {
@@ -104,7 +109,6 @@ document.getElementById("submit-btn").addEventListener("click", async () => {
     last_name: $("last_name").value.trim(),
     phone: $("phone").value.trim(),
     email: $("email").value.trim(),
-    username: $("username").value.trim().toLowerCase(),
     password: $("password").value,
     password_confirm: $("password_confirm").value,
     gdpr_ack: $("gdpr_ack").checked,
@@ -191,7 +195,7 @@ async function verifyCode() {
   btn.disabled = true;
   try {
     const { res, data } = await postJson("/api/public/register/verify", { pending_id: pendingId, code });
-    if (res.ok) { location.href = data.redirect || "/"; return; }
+    if (res.ok) { showDone(data); return; }
     $("code-error").textContent = data.error || "Codul nu a putut fi verificat.";
     if (res.status === 404 || data.errors) backToForm(data);
   } catch (e) {
@@ -199,6 +203,16 @@ async function verifyCode() {
   } finally {
     btn.disabled = false;
   }
+}
+
+// The account exists and the user is logged in: show the generated username once before entering.
+function showDone(data) {
+  clearInterval(resendTimer);
+  $("code-section").classList.add("hidden");
+  $("done-section").classList.remove("hidden");
+  $("done-username").textContent = data.username || "";
+  $("done-link").href = data.redirect || "/";
+  $("done-link").focus();
 }
 
 function backToForm(data) {

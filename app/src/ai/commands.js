@@ -6,6 +6,7 @@ const attendanceSvc = require("../services/attendance");
 const documentsSvc = require("../services/documents");
 const membersSvc = require("../services/members");
 const profile = require("../domain/profile");
+const interview = require("../services/interview");
 const format = require("./format");
 const { GROUP_PRIVATE_TEXT } = require("../domain/ai-policy");
 
@@ -22,6 +23,7 @@ const HELP_TEXT = `Comenzi disponibile:
 - prezenta — statisticile tale de prezență
 - documente — documentele cerute și statusul lor
 - date / profil — ce câmpuri lipsesc din profilul tău
+- interviu [premiu] — simulare de interviu cu jurații FTC (ex. interviu Control)
 - ajutor — acest mesaj
 Poți și să-mi scrii liber o întrebare (dacă AI-ul e configurat).`;
 
@@ -29,11 +31,14 @@ const THANKS_RE = /^(mersi|multumesc|mulțumesc|thanks|ty|salut|buna|bună|ok|ok
 const EMOJI_ONLY_RE = /^[\p{Emoji_Presentation}\p{Extended_Pictographic}\s]+$/u;
 
 // Returns a reply string if `text` matched a deterministic command, else null.
-function tryHandle(actor, text, { isGroup = false } = {}) {
+function tryHandle(actor, text, { isGroup = false, chatId } = {}) {
   const raw = (text || "").trim();
   if (!raw) return null;
   const norm = stripDiacritics(raw);
   if (isGroup && PRIVATE_COMMANDS.has(norm)) return GROUP_PRIVATE_TEXT;
+  // Mock interview: start / skip / stop (docs/design-portofoliu.md §4).
+  const interviewReply = interview.command(actor, chatId, norm.replace(/\s+/g, " "), { isGroup });
+  if (interviewReply) return interviewReply;
 
   if (norm === "ajutor" || norm === "help") return HELP_TEXT;
   if (norm === "taskuri" || norm === "taskurile mele") return format.formatTasks(tasksSvc.list(actor, { mine: true }));

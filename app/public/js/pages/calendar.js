@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { esc, fmtTime, loadingHtml, errorHtml, toast, openModal, confirmDialog, busyOnClick, dateLocal, competitionLevelBadge, competitionLevelField, wireCompetitionLevel } from "../ui.js";
 import { currentUser, can } from "../app.js";
+import { icon } from "../icons.js";
 
 const TYPE_LABELS = { sedinta: "Ședință", urgenta: "Urgență", competitie: "Competiție", antrenament: "Antrenament", eveniment: "Eveniment" };
 const DAY_NAMES = ["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"];
@@ -91,7 +92,7 @@ function showDayDetail(day, dayEvents, user, canManage, reload) {
           <div class="list-item-meta">
             ${ev.meeting_id && user.meetings_section ? `<a class="btn btn-small btn-ghost" href="/sedinte" data-link>Ședințe</a>` : ""}
             ${(ev.type === "sedinta" || ev.type === "urgenta") && user.meetings_section ? `<a class="btn btn-small btn-ghost" href="/sedinte?tab=prezenta" data-link>Prezență</a>` : ""}
-            ${editable(ev, user, canManage) ? `<button class="btn-icon" data-edit-ev title="${ev.recurrence ? "Editează seria" : "Editează"}" aria-label="${ev.recurrence ? "Editează seria" : "Editează"} ${esc(ev.title)}">✎</button><button class="btn-icon" data-del-ev title="${ev.recurrence ? "Șterge seria" : "Șterge"}" aria-label="${ev.recurrence ? "Șterge seria" : "Șterge"} ${esc(ev.title)}">&times;</button>` : ""}
+            ${editable(ev, user, canManage) ? `<button class="btn-icon" data-edit-ev title="${ev.recurrence ? "Editează seria" : "Editează"}" aria-label="${ev.recurrence ? "Editează seria" : "Editează"} ${esc(ev.title)}">${icon("pencil")}</button><button class="btn-icon" data-del-ev title="${ev.recurrence ? "Șterge seria" : "Șterge"}" aria-label="${ev.recurrence ? "Șterge seria" : "Șterge"} ${esc(ev.title)}">&times;</button>` : ""}
           </div>
         </div>`).join("")}</div>` : `<p class="muted">Niciun eveniment în această zi.</p>`}
     </div>`;

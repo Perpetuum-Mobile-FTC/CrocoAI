@@ -29,6 +29,10 @@ const groupRoutes = require("./src/routes/groups");
 const attendanceRoutes = require("./src/routes/attendance");
 const absenceRoutes = require("./src/routes/absences");
 const warningRoutes = require("./src/routes/warnings");
+const behaviorRoutes = require("./src/routes/behaviors");
+const nontechRoleRoutes = require("./src/routes/nontech-roles");
+const budgetRoutes = require("./src/routes/budget");
+const statsRoutes = require("./src/routes/stats");
 const taskRoutes = require("./src/routes/tasks");
 const eventRoutes = require("./src/routes/events");
 const reminderRoutes = require("./src/routes/reminders");
@@ -49,9 +53,18 @@ const pages = require("./src/pages");
 const announcementRoutes = require("./src/routes/announcements");
 const deadlineRoutes = require("./src/routes/deadlines");
 const homeRoutes = require("./src/routes/home");
+const deviceRoutes = require("./src/routes/devices");
 const assignmentRoutes = require("./src/routes/assignments");
 const resourceRoutes = require("./src/routes/resources");
+const inventoryRoutes = require("./src/routes/inventory");
+const portfolioRoutes = require("./src/routes/portfolio");
+const techRoutes = require("./src/routes/tech");
+const appReleaseRoutes = require("./src/routes/app-release");
 const submissionRoutes = require("./src/routes/submissions");
+const caietRoutes = require("./src/routes/caiet");
+const outreachRoutes = require("./src/routes/outreach");
+const labRoutes = require("./src/routes/lab");
+const postRoutes = require("./src/routes/posts");
 const waIncomingRoutes = require("./src/routes/wa-incoming");
 const reminderScheduler = require("./src/services/reminder-scheduler");
 const pwa = require("./src/pwa");
@@ -91,6 +104,10 @@ app.use("/api/groups", groupRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/absences", absenceRoutes);
 app.use("/api/warnings", warningRoutes);
+app.use("/api/behaviors", behaviorRoutes);
+app.use("/api/nontech-roles", nontechRoleRoutes);
+app.use("/api/budget", budgetRoutes);
+app.use("/api/stats", statsRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/reminders", reminderRoutes); // compat view of tasks with remind_at (deprecated, docs/api-v2.md)
@@ -109,9 +126,18 @@ app.use("/api/public", publicRoutes);
 app.use("/api/announcements", announcementRoutes);
 app.use("/api/deadlines", deadlineRoutes);
 app.use("/api/home", homeRoutes);
+app.use("/api/devices", deviceRoutes); // requireAuth per route: the Android heartbeat has no session
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/resources", resourceRoutes);
+app.use("/api/inventory", inventoryRoutes); // docs/design-inventar.md
+app.use("/api/portfolio", portfolioRoutes);
+app.use("/api/tech", techRoutes); // Robot 3D + Simulări (docs/design-tehnic-3d.md)
+app.use("/api/app", appReleaseRoutes); // public: Android update check + APK download
 app.use("/api/submissions", submissionRoutes);
+app.use("/api/caiet", caietRoutes); // docs/design-caiet-outreach.md
+app.use("/api/outreach", outreachRoutes);
+app.use("/api/lab", labRoutes);
+app.use("/api/posts", postRoutes);
 app.use("/api", messageRoutes); // /messages, /whatsapp/status, /health - no router-wide middleware, safe to share
 
 app.use("/api", notFoundApi);
@@ -137,9 +163,14 @@ app.use(express.static(path.join(__dirname, "public"), { index: false }));
 // Route list matches js/app.js's router registrations (incl. :id params for deep-linking/refresh on
 // member profiles and the mobile attendance marking page). Sections + ?tab=: docs/design-meniu-v2.md §1.
 const SPA_ROUTES = [
-  "/", "/sedinte", "/sedinte/:id", "/teme", "/teme/:id", "/calendar", "/echipa", "/documente", "/chat", "/admin", "/anunturi",
-  "/prezenta/sesiune/:id", "/membri/:id", "/cont",
+  "/", "/sedinte", "/sedinte/:id", "/teme", "/teme/:id", "/calendar", "/echipa", "/documente", "/tehnic", "/chat", "/admin", "/anunturi",
+  "/prezenta/sesiune/:id", "/membri/:id", "/cont", "/scaneaza",
+  "/caiet", "/caiet/:id", "/outreach", // docs/design-caiet-outreach.md
+  "/portofoliu",
+  "/buget", // docs/design-buget.md
   "/p/:token", // QR attendance scan (design-sedinte-v3.md §2)
+  "/inventar", // docs/design-inventar.md
+  "/statistici", // TL + co-leader (policy stats.view)
 ];
 // Old pages -> their section/tab (302, before the auth check: links already sent on WhatsApp keep working;
 // the browser keeps a #fragment across the redirect, e.g. /regulament#art-5). Any incoming ?query is
@@ -151,7 +182,7 @@ const LEGACY_ROUTES = {
   "/membri": "/echipa?tab=membri",
   "/grupuri": "/echipa?tab=grupuri",
   "/regulament": "/documente?tab=regulament",
-  "/poze": "/documente?tab=poze",
+  "/poze": "/outreach?tab=poze",
   "/chat-echipa": "/anunturi", // the team chat was removed (pachet B); its Anunțuri channel lives on here
   "/mesaje": "/admin",
 };
@@ -174,6 +205,12 @@ app.get("/login", (req, res) => {
 app.get("/inscriere", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.send(pages.render("inscriere.html"));
+});
+app.get("/confidentialitate", (req, res) => {
+  const raw = require("fs").readFileSync(require("path").join(__dirname, "knowledge", "informare-date.md"), "utf8");
+  const m = raw.match(/^<!--\s*versiune:\s*(.+?)\s*\|\s*data:\s*(.+?)\s*-->/);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.send(pages.privacyPage(raw, { version: m && m[1], date: m && m[2] }));
 });
 app.get("/completare/:token", (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");

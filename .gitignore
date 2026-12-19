@@ -10,3 +10,6 @@
 /.backup-age-cache
 /ops.env
 /app/data/
+
+# APNs / App Store Connect keys (vault only)
+*.p8

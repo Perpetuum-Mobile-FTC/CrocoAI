@@ -19,7 +19,8 @@ function monthOf(date = new Date()) {
 
 // { msgId, from, groupId, mediaType, mimetype, filename, caption, data } - data is base64.
 async function store({ msgId, from, groupId, mediaType, mimetype, filename, data }) {
-  if (!groupId) throw new DomainError("INVALID", "Media fără grup.");
+  // Private chat: only a photo asked for a notebook entry ("croco jurnal: …", routes/wa-incoming.js).
+  if (!groupId) return require("./notebook").storeWaMedia({ msgId, from, mimetype, filename, data });
   if (!waGroups.isTracked(groupId)) throw new DomainError("FORBIDDEN", "Grup neurmărit.");
   if (!["image", "video"].includes(mediaType)) throw new DomainError("INVALID", "Tip de media neacceptat.");
   if (!data) throw new DomainError("INVALID", "Conținut media lipsă.");

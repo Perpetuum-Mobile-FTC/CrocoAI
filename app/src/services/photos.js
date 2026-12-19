@@ -10,7 +10,7 @@ const sharp = require("sharp");
 const db = require("../db");
 const { DomainError } = require("../domain/errors");
 const { assertCan, can } = require("../domain/policy");
-const { photoPublication, isMinor } = require("../domain/rules");
+const { photoPublication, memberIsMinor } = require("../domain/rules");
 const notifications = require("./notifications");
 const audience = require("./audience");
 
@@ -67,7 +67,7 @@ function withdrawConsent(actor) {
 function myConsentStatus(actor) {
   const c = consentFor(actor.id);
   const pub = photoPublication([{ member_id: actor.id, name: actor.full_name || "tu", ...c }]);
-  return { ...c, minor: isMinor(actor.birthdate), publishable: pub.publishable, article: pub.article, message: pub.message };
+  return { ...c, minor: memberIsMinor(actor), publishable: pub.publishable, article: pub.article, message: pub.message };
 }
 
 // Publication state for a single photo, computed live from its current tags.
@@ -304,7 +304,7 @@ function reportPrivate(actor, photoId) {
   `).run(actor.id, photoId);
   for (const l of audience.activeLeaders()) {
     notifications.create(l.id, "photo_reported", "Poză raportată context privat",
-      `${actor.full_name} a raportat o poză din albumul #${photo.album_id} (Art. 59.4).`, "/documente?tab=poze");
+      `${actor.full_name} a raportat o poză din albumul #${photo.album_id} (Art. 59.4).`, "/outreach?tab=poze");
   }
   return decoratePhoto(getPhoto(photoId));
 }

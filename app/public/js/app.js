@@ -1,10 +1,13 @@
 import { api } from "./api.js";
-import { esc, toast, fmtDateTime, linkifyUrls } from "./ui.js";
+import { esc, toast, fmtDateTime, linkifyUrls, confirmDialog } from "./ui.js";
+import { initNative, nativeLogout } from "./native.js";
 import * as router from "./router.js";
 import { SECTIONS, visibleSections, visibleTabs, activeTab, bottomKeys, sectionForPath } from "./sections.js";
 
 import { mountAcasa } from "./pages/acasa.js";
 import { mountAnunturi } from "./pages/anunturi.js";
+import { mountComportamente } from "./pages/comportamente.js";
+import { mountRolulMeu, mountRoluriSef } from "./pages/roluri.js";
 import { mountPrezenta, mountPrezentaSesiune } from "./pages/prezenta.js";
 import { mountMembri, mountMembruProfil } from "./pages/membri.js";
 import { mountCereri, loadCereriBadge } from "./pages/membri-cereri.js";
@@ -20,6 +23,19 @@ import { mountResurse } from "./pages/resurse.js";
 import { mountGrupuri } from "./pages/grupuri.js";
 import { mountTeme, mountTema } from "./pages/teme.js";
 import { mountScan } from "./pages/scan.js";
+import { mountScaneaza } from "./pages/scaneaza.js";
+import { mountInventarStoc, mountInventarNecesar } from "./pages/inventar.js";
+import { mountInventarCumparat, mountInventarPoza } from "./pages/inventar-cumparat.js";
+import { mountCaiet, mountCaietEntry } from "./pages/caiet.js";
+import { mountOutreachEvents, mountOutreachContacts } from "./pages/outreach.js";
+import { mountSponsori } from "./pages/outreach-sponsori.js";
+import { mountPortofoliuPlan, mountPortofoliuVersiuni, mountPortofoliuInterviu } from "./pages/portofoliu.js";
+import { mountLaborator } from "./pages/laborator.js";
+import { mountPostari } from "./pages/postari.js";
+import { mountBuget } from "./pages/buget.js";
+import { mountStatistici } from "./pages/statistici.js";
+import { mountTehnicRobot } from "./pages/tehnic-robot.js";
+import { mountTehnicSimulari } from "./pages/tehnic-simulari.js";
 
 export const ROLE_NAMES = {
   team_leader: "Team Leader",
@@ -47,7 +63,15 @@ const ICONS = {
   account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   sedinte: '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+  scan: '<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M7 12h10"/>',
   teme: '<path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="m9 9 2 2 4-4"/>',
+  inventar: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+  caiet: '<path d="M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6z"/><path d="M6 2v20M3 6h3M3 12h3M3 18h3M10 7h6M10 11h6"/>',
+  outreach: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  portofoliu: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/>',
+  buget: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><circle cx="16.5" cy="14.5" r="1.5"/>',
+  statistici: '<path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-8"/>',
+  tehnic: '<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5"/><path d="M12 12v10"/>',
 };
 function svg(key) { return `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[key]}</svg>`; }
 
@@ -138,6 +162,7 @@ function highlightNav() {
 }
 
 async function doLogout() {
+  try { await nativeLogout(); } catch (e) {}
   try { await api.post("/api/auth/logout"); } catch (e) {}
   location.href = "/login";
 }
@@ -237,17 +262,48 @@ const TAB_MOUNTS = {
   "sedinte/prezenta": (c) => mountPrezenta(c),
   "teme/teme": (c) => mountTeme(c),
   "teme/taskuri": (c) => mountTaskuri(c),
-  "echipa/membri": (c) => mountMembri(c),
+  "echipa/membri": (c) => mountParts(c, [{ show: can("members.manage"), mount: mountCereriIfAny }, { show: true, mount: mountMembri }]),
   "echipa/grupuri": (c) => mountGrupuri(c),
-  "echipa/cereri": (c) => mountCereri(c),
+  "echipa/comportamente": (c) => mountComportamente(c),
+  "echipa/roluri": (c) => mountParts(c, [{ show: can("nontech_roles.choose"), mount: mountRolulMeu }, { show: can("nontech_roles.manage"), mount: mountRoluriSef }]),
   "documente/documente": (c) => mountDocumente(c),
   "documente/regulament": (c) => mountRegulament(c, location.hash),
-  "documente/poze": (c) => mountPoze(c),
   "documente/resurse": (c) => mountResurse(c),
-  "admin/admin": (c) => mountAdmin(c),
-  "admin/cereri-rol": (c) => mountCereriRol(c),
-  "admin/termene": (c) => mountTermene(c),
+  "outreach/evenimente": (c) => mountOutreachEvents(c),
+  "outreach/contacte": (c) => mountOutreachContacts(c),
+  "outreach/sponsori": (c) => mountSponsori(c),
+  "outreach/postari": (c) => mountPostari(c),
+  "outreach/poze": (c) => mountPoze(c),
+  "tehnic/robot": (c) => mountTehnicRobot(c),
+  "tehnic/simulari": (c) => mountTehnicSimulari(c),
+  "admin/admin": (c) => mountParts(c, [{ show: can("members.manage"), mount: mountAdmin }, { show: can("members.manage"), mount: mountCereriRol },
+    { show: can("deadlines.manage"), mount: mountTermene }]),
+  "admin/statistici": (c) => mountStatistici(c),
+  "inventar/stoc": (c) => mountInventarStoc(c),
+  "inventar/de-cumparat": (c) => mountParts(c, [{ show: true, mount: mountInventarNecesar }, { show: true, mount: mountInventarCumparat }]),
+  "inventar/din-poza": (c) => mountInventarPoza(c),
+  "portofoliu/caiet": (c) => mountCaiet(c),
+  "portofoliu/planificare": (c) => mountPortofoliuPlan(c),
+  "portofoliu/versiuni": (c) => mountPortofoliuVersiuni(c),
+  "portofoliu/interviu": (c) => mountPortofoliuInterviu(c),
+  "calendar/calendar": (c) => mountCalendar(c),
+  "calendar/laborator": (c) => mountLaborator(c),
 };
+
+// Several page modules stacked in one tab (tabs merged in the 2026-12-19 audit); each part only for who may see it.
+function mountParts(container, parts) {
+  const shown = parts.filter((p) => p.show);
+  container.innerHTML = shown.map((_, i) => `<div class="tab-part" data-part="${i}"></div>`).join("");
+  return Promise.all(shown.map((p, i) => p.mount(container.querySelector(`[data-part="${i}"]`))));
+}
+
+// Cereri de înscriere on top of Membri, only while some are pending.
+async function mountCereriIfAny(c) {
+  try {
+    const { count } = await api.get("/api/applications/pending-count");
+    if (count > 0) return mountCereri(c);
+  } catch (e) { /* the Membri list below still loads */ }
+}
 
 // /<section>?tab=<tab>: a tab bar (only if more than one tab is visible) + the tab's page.
 function mountSection(container, key, detailId) {
@@ -258,15 +314,24 @@ function mountSection(container, key, detailId) {
   if (detailId && !tabs.some((t) => t.key === "sedinte")) return mountSedinte(container, detailId, { standalone: true });
   // Old links (notifications, Acasă) pointed at /echipa?tab=membri#cereri.
   const requested = detailId ? "sedinte" : key === "echipa" && location.hash === "#cereri" ? "cereri" : new URLSearchParams(location.search).get("tab");
+  // A tab that moved to another section (Postări, Poze; 2026-12-19): same URL params, new section.
+  const moved = section.moved && section.moved[requested];
+  if (moved) {
+    const [path, query] = moved.split("?");
+    const rest = new URLSearchParams(location.search);
+    rest.delete("tab");
+    history.replaceState({}, "", `${path}?${query}${rest.toString() ? `&${rest}` : ""}${location.hash}`);
+    return mountSection(container, SECTIONS.find((s) => s.path === path).key);
+  }
   const tab = activeTab(section, ME, requested);
   if (!tab) {
     container.innerHTML = `<div class="state state-empty"><p>Nu ai acces la această secțiune.</p><a href="/" data-link class="btn">Acasă</a></div>`;
     return;
   }
   container.innerHTML = `${tabs.length > 1 ? `<div class="container section-tabs-wrap"><nav class="tabs section-tabs">
-      ${tabs.map((t) => `<a href="${section.path}?tab=${t.key}" data-link data-section-tab="${t.key}" class="tab-btn ${t.key === tab ? "active" : ""}"${t.key === tab ? ' aria-current="page"' : ""}>${esc(t.label)}${t.key === "cereri" ? ` <span id="cereri-badge" class="badge badge-warn hidden"></span>` : ""}</a>`).join("")}
+      ${tabs.map((t) => `<a href="${section.path}?tab=${t.key}" data-link data-section-tab="${t.key}" class="tab-btn ${t.key === tab ? "active" : ""}"${t.key === tab ? ' aria-current="page"' : ""}>${esc(t.label)}${t.key === "membri" && can("members.manage") ? ` <span id="cereri-badge" class="badge badge-warn hidden"></span>` : ""}</a>`).join("")}
     </nav></div>` : ""}<div class="section-body"></div>`;
-  if (tabs.some((t) => t.key === "cereri")) loadCereriBadge();
+  if (key === "echipa" && can("members.manage")) loadCereriBadge();
   return TAB_MOUNTS[`${key}/${tab}`](container.querySelector(".section-body"), detailId);
 }
 
@@ -278,17 +343,27 @@ function setupRoutes() {
   router.register("/prezenta/sesiune/:id", (p, c) => mountPrezentaSesiune(c, p.id));
   router.register("/teme", (p, c) => mountSection(c, "teme"));
   router.register("/teme/:id", (p, c) => mountTema(c, p.id));
-  router.register("/calendar", (p, c) => mountCalendar(c));
+  router.register("/calendar", (p, c) => mountSection(c, "calendar"));
   router.register("/echipa", (p, c) => mountSection(c, "echipa"));
   router.register("/membri/:id", (p, c) => mountMembruProfil(c, p.id));
   router.register("/cont", (p, c) => mountMembruProfil(c, ME.id)); // „Contul meu”
   router.register("/documente", (p, c) => mountSection(c, "documente"));
+  router.register("/caiet", (p, c) => mountSection(c, "portofoliu")); // Caiet = first tab of Caiet & Portofoliu
+  router.register("/caiet/:id", (p, c) => mountCaietEntry(c, p.id));
+  router.register("/outreach", (p, c) => mountSection(c, "outreach"));
+  router.register("/tehnic", (p, c) => mountSection(c, "tehnic"));
   router.register("/chat", (p, c) => mountChat(c));
   router.register("/admin", (p, c) => mountSection(c, "admin"));
+  router.register("/scaneaza", (p, c) => mountScaneaza(c));
+  router.register("/inventar", (p, c) => mountSection(c, "inventar"));
+  router.register("/portofoliu", (p, c) => mountSection(c, "portofoliu"));
+  router.register("/buget", (p, c) => mountBuget(c));
+  // Statistici moved into Admin (2026-12-19): old links land on that tab.
+  router.register("/statistici", (p, c) => { history.replaceState({}, "", "/admin?tab=statistici"); return mountSection(c, "admin"); });
   router.register("/p/:token", (p, c) => mountScan(c, p.token));
   router.setNotFound((c) => {
     c.innerHTML = `<div class="container"><div class="state state-empty not-found">
-      <p class="scan-icon" aria-hidden="true">🐊</p>
+      <p class="scan-icon" aria-hidden="true"><img class="brand-logo" src="/icons/favicon.svg" alt="" width="64" height="64"></p>
       <h1>Pagina nu există</h1>
       <p>Adresa <strong>${esc(location.pathname)}</strong> nu duce nicăieri în CrocoAI.</p>
       <a href="/" data-link class="btn">Acasă</a></div></div>`;
@@ -317,6 +392,8 @@ async function boot() {
   setupRoutes();
   router.init(document.getElementById("view"));
   document.addEventListener("route:changed", highlightNav);
+  // Mobile app only (push, deep links, badge, biometric lock, updates, recorder); a no-op in the browser.
+  initNative(user, { navigate: (p) => router.navigate(p), confirm: (m) => confirmDialog(m), toast }).catch(() => {});
 }
 
 boot();

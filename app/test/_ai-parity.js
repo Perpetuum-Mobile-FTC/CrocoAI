@@ -10,6 +10,7 @@
 //   For writes, tool() and http() each create their own fixture (they must not share one row).
 const format = require("../src/ai/format");
 const profile = require("../src/domain/profile");
+const budgetFmt = require("../src/ai/tools-budget");
 
 const strip = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -141,6 +142,64 @@ const PARITY = {
       },
     ],
   },
+  // ─── tools-behaviors.js ───
+  comportamentele_mele: {
+    route: "GET /api/behaviors/member/:id", args: "id = the writer",
+    cases: [
+      { as: "member", tool: () => ({}), http: (c) => ({ path: `/api/behaviors/member/${c.M.member.id}` }), expect: (j) => format.formatBehaviors(j) },
+    ],
+  },
+  // ─── tools-nontech-roles.js ───
+  rolul_meu_nontehnic: {
+    route: "GET /api/nontech-roles/member/:id", args: "id = the writer",
+    cases: [
+      { as: "other", tool: () => ({}), http: (c) => ({ path: `/api/nontech-roles/member/${c.M.other.id}` }), expect: (j) => format.formatNontechRole(j) },
+      { as: "member", tool: () => ({}), http: (c) => ({ path: `/api/nontech-roles/member/${c.M.member.id}` }), expect: (j) => format.formatNontechRole(j) },
+    ],
+  },
+  echipa_nontehnic: {
+    route: "GET /api/nontech-roles/roster?team=", args: "echipa -> team",
+    cases: [
+      { as: "member", tool: () => ({ echipa: "Media" }), http: () => ({ path: "/api/nontech-roles/roster?team=Media" }), expect: (j) => format.formatNontechRoster(j) },
+      { as: "member", tool: () => ({}), http: () => ({ path: "/api/nontech-roles/roster" }), expect: (j) => format.formatNontechRoster(j) },
+      { as: "member", tool: () => ({ echipa: "Robotică" }), http: () => ({ path: `/api/nontech-roles/roster?team=${encodeURIComponent("Robotică")}` }), expect: () => { throw new Error("route should refuse"); } },
+    ],
+  },
+  // ─── tools-lab.js (docs/design-program-lucru.md) ───
+  cine_vine_la_laborator: {
+    route: "GET /api/lab/day?date", args: "data -> date (default today)",
+    cases: [
+      { as: "member", tool: () => ({ data: "2030-01-14" }), http: () => ({ path: "/api/lab/day?date=2030-01-14" }), expect: (j) => format.formatLabDay(j) },
+      { as: "member", tool: () => ({ data: "14.01.2030" }), http: () => ({ path: "/api/lab/day?date=14.01.2030" }), expect: () => { throw new Error("route should refuse"); } },
+    ],
+  },
+  programul_membrului: {
+    route: "GET /api/lab/member/:id", args: "membru_id -> :id (default the writer); nume -> :id via the directory (one active match)",
+    cases: [
+      { as: "member", tool: () => ({}), http: (c) => ({ path: `/api/lab/member/${c.M.member.id}` }), expect: (j) => format.formatMemberPlan(j) },
+      { as: "member", tool: (c) => ({ membru_id: c.M.other.id }), http: (c) => ({ path: `/api/lab/member/${c.M.other.id}` }), expect: (j) => format.formatMemberPlan(j) },
+    ],
+  },
+  seteaza_programul_meu: {
+    route: "PUT /api/lab/me/days/:date", args: "data -> :date, intervale -> intervals (saved only after DA: pending action kind lab_day)",
+    coveredBy: "program-lucru.test.js",
+  },
+  // ─── tools-budget.js (read-only; docs/design-buget.md) ───
+  buget_echipa: {
+    route: "GET /api/budget/summary", args: "- (current season)",
+    cases: [
+      { as: "member", tool: () => ({}), http: () => ({ path: "/api/budget/summary" }), expect: (j) => budgetFmt.formatBudgetSummary(j) },
+      { as: "tl", tool: () => ({}), http: () => ({ path: "/api/budget/summary" }), expect: (j) => budgetFmt.formatBudgetSummary(j) },
+    ],
+  },
+  buget_detalii: {
+    route: "GET /api/budget/entries?kind&category", args: "tip -> kind, categorie -> category",
+    cases: [
+      { as: "tl", tool: () => ({}), http: () => ({ path: "/api/budget/entries" }), expect: (j) => budgetFmt.formatBudgetEntries(j) },
+      { as: "tl", tool: () => ({ tip: "cheltuiala", categorie: "piese_robot" }), http: () => ({ path: "/api/budget/entries?kind=cheltuiala&category=piese_robot" }), expect: (j) => budgetFmt.formatBudgetEntries(j) },
+      { as: "member", tool: () => ({}), http: () => ({ path: "/api/budget/entries" }), expect: () => { throw new Error("route should refuse"); } },
+    ],
+  },
   // ─── tools-registration.js ───
   datele_mele_lipsa: {
     route: "GET /api/members/missing-data (the writer's row)", args: "-",
@@ -172,6 +231,42 @@ const PARITY = {
   status_predari_tema: { route: "GET /api/assignments/:id (progress)", args: "tema_id -> :id", coveredBy: "assignments-ai-consistency.test.js" },
   // ─── tools-resources.js ───
   cauta_resurse: { route: "GET /api/resources?q&category", args: "query -> q, category -> category", coveredBy: "resources.test.js" },
+  // ─── tools-inventory.js ───
+  stoc_inventar: { route: "GET /api/inventory?q&category", args: "cautare -> q, categorie -> category", coveredBy: "inventory.test.js" },
+  de_cumparat: { route: "GET /api/inventory/shopping?robot", args: "robot -> robot", coveredBy: "inventory.test.js" },
+  // ─── tools-caiet.js (docs/design-caiet-outreach.md §2) ───
+  propune_intrare_caiet: {
+    route: null, args: "subsistem, tip, titlu, data, ce_s_a_facut, decizie, variante, motiv, metoda_test, rezultat_test, valoare, unitate, lectie, pasi_urmatori, premii -> pending action; after DA the same body as POST /api/caiet",
+    why: "AI-only draft: validated by notebook.validateDraft and saved by notebook.create on DA (ai/pending.js), the same service as POST /api/caiet",
+    coveredBy: "caiet-ai.test.js",
+  },
+  cauta_caiet: {
+    route: "GET /api/caiet?subsystem&award&type&q", args: "subsistem -> subsystem, premiu -> award, tip -> type, text -> q",
+    cases: [
+      { as: "member", tool: () => ({ subsistem: "intake" }), http: () => ({ path: "/api/caiet?subsystem=intake" }), expect: (j) => require("../src/ai/tools-caiet").formatEntries(j.entries) },
+    ],
+    coveredBy: "caiet-ai.test.js",
+  },
+  // ─── tools-portfolio.js (docs/design-portofoliu.md §7) ───
+  portofoliu_plan: {
+    route: "GET /api/portfolio", args: "-",
+    cases: [
+      { as: "member", tool: () => ({}), http: () => ({ path: "/api/portfolio" }), expect: (j) => require("../src/ai/tools-portfolio").formatPlan(j) },
+    ],
+  },
+  intrebari_interviu: {
+    route: "GET /api/portfolio/interview/questions?award", args: "premiu -> award",
+    cases: [
+      { as: "member", tool: () => ({ premiu: "control" }), http: () => ({ path: "/api/portfolio/interview/questions?award=control" }),
+        expect: (j) => require("../src/ai/tools-portfolio").formatQuestions(j) },
+      { as: "member", tool: () => ({ premiu: "nimic" }), http: () => ({ path: "/api/portfolio/interview/questions?award=nimic" }),
+        expect: () => { throw new Error("route should refuse"); } },
+    ],
+  },
+  porneste_interviu_simulat: {
+    route: "POST /api/portfolio/interview/mock", args: "premiu -> award (the route sends „interviu <premiu>” through the web chat)",
+    coveredBy: "portfolio.test.js",
+  },
 };
 
 module.exports = { PARITY };

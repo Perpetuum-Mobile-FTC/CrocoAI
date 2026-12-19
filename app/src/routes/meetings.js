@@ -92,8 +92,11 @@ router.get("/:id/recording", wrap((req, res) => {
 router.post("/:id/recording/:rid/chunk", express.raw({ type: "*/*", limit: "5mb" }), wrap((req, res) => {
   res.json(meetings.uploadChunk(req.user, req.params.id, req.params.rid, req.query.seq, req.body));
 }));
-router.post("/:id/recording/:rid/stop", wrap((req, res) => {
-  res.json(meetings.stopRecording(req.user, req.params.id, req.params.rid));
+router.post("/:id/recording/:rid/segment/:seq", express.raw({ type: "*/*", limit: "15mb" }), wrap((req, res) => {
+  res.json(meetings.uploadSegment(req.user, req.params.id, req.params.rid, req.params.seq, req.body));
+}));
+router.post("/:id/recording/:rid/stop", wrap(async (req, res) => {
+  res.json(await meetings.stopRecording(req.user, req.params.id, req.params.rid));
 }));
 router.post("/:id/recording/:rid/abandon", wrap((req, res) => {
   res.json(meetings.abandonRecording(req.user, req.params.id, req.params.rid));

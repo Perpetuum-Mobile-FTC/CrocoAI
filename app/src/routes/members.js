@@ -26,6 +26,11 @@ router.patch("/members/me", requireAuth, wrap((req, res) => {
 }));
 
 // Full profile with attendance/documents/warnings/tasks, filtered by policy.
+// Remove from the team (status 'iesit' + out of the team's WhatsApp groups). Policy members.remove.
+router.post("/members/:id/remove", requireAuth, wrap(async (req, res) => {
+  res.json(await require("../services/member-removal").remove(req.user, req.params.id, { reason: (req.body || {}).reason }));
+}));
+
 router.get("/members/:id", requireAuth, wrap((req, res) => {
   const attendance = require("../services/attendance");
   const documents = require("../services/documents");

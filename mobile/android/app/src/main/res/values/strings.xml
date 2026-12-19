@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CrocoAI</string>
+    <string name="title_activity_main">CrocoAI</string>
+    <string name="package_name">tech.perpetuummobile.crocoai</string>
+    <string name="custom_url_scheme">tech.perpetuummobile.crocoai</string>
+    <string name="shortcut_scan">Scanează prezența</string>
+</resources>

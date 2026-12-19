@@ -21,6 +21,13 @@ test("migration 011 creates the assignment tables", () => {
   }
 });
 
+test("migration 034 creates submission_links (cascade with submission)", () => {
+  const cols = db.prepare("PRAGMA table_info(submission_links)").all().map((c) => c.name);
+  for (const c of ["id", "submission_id", "version", "url", "uploaded_by", "created_at"]) assert.ok(cols.includes(c), `missing ${c}`);
+  const idx = db.prepare("PRAGMA index_list(submission_links)").all().map((i) => i.name);
+  assert.ok(idx.includes("idx_submission_links_submission"));
+});
+
 test("deleting a team keeps its assignments (target_team_id -> NULL)", () => {
   const m = db.prepare("SELECT id FROM members LIMIT 1").get()
     || { id: db.prepare("INSERT INTO members (full_name, phone, role, auth_role, status) VALUES ('A', '40700990000', 'team_leader', 'team_leader', 'activ')").run().lastInsertRowid };

@@ -10,12 +10,12 @@ const lines = (rel) => fs.readFileSync(path.join(__dirname, "..", rel), "utf8").
 
 test("meetings facade keeps every export used elsewhere", () => {
   const meetings = require("../src/services/meetings");
-  const expected = ["MAX_CHUNK_BYTES", "MEETING_SESSION_TYPES", "abandonRecording", "allowedTargets", "approve", "assertNotApproved",
+  const expected = ["MAX_CHUNK_BYTES", "MAX_SEGMENT_BYTES", "MEETING_SESSION_TYPES", "abandonRecording", "allowedTargets", "approve", "assertNotApproved",
     "attendanceQr", "attendanceRoster", "audioStatus", "bucharestToUtcMs", "cancel", "closeAttendance", "createMeetLinkAuto",
     "decisionsFor", "detachSharedEvent", "exportHtml", "generateDraft", "generateDraftText", "get", "getOrCreateForSession",
     "getRecording", "lastApproved", "list", "markAttendance", "parseMeeting", "qrToken", "reopenAttendance", "requireMeetingRow",
-    "reschedule", "scan", "schedule", "search", "sectionAccess", "setMeetLinkManual", "startRecording", "stopRecording",
-    "upcomingMine", "updateAgenda", "updateDraft", "uploadAudio", "uploadChunk"];
+    "reschedule", "scan", "schedule", "search", "sectionAccess", "setFfmpegRunner", "setMeetLinkManual", "startRecording", "stopRecording",
+    "upcomingMine", "updateAgenda", "updateDraft", "uploadAudio", "uploadChunk", "uploadSegment"];
   assert.deepEqual(Object.keys(meetings).sort(), expected);
   require("../src/db").close();
   env.cleanup();

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_scan"
+        android:shortcutLongLabel="@string/shortcut_scan">
+        <!-- The extra name "shortcutId" is what @capawesome/capacitor-app-shortcuts reads ("click" event). -->
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="tech.perpetuummobile.crocoai"
+            android:targetClass="tech.perpetuummobile.crocoai.MainActivity">
+            <extra android:name="shortcutId" android:value="scan" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -87,3 +87,13 @@ test("GET /api/ftc-docs/manual-version is readable by any member", async () => {
   const body = await res.json();
   assert.equal(body.season, "BIOBUZZ");
 });
+
+test("GET /api/ftc-docs/regulament-npe.pdf serves the vendored NpE PDF to members, not to anonymous", async () => {
+  const anon = await fetch(`${BASE}/api/ftc-docs/regulament-npe.pdf`);
+  assert.equal(anon.status, 401);
+  const cookie = await login("40700004002", "test1234");
+  const res = await fetch(`${BASE}/api/ftc-docs/regulament-npe.pdf`, { headers: { Cookie: cookie } });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /application\/pdf/);
+  assert.equal(Buffer.from(await res.arrayBuffer()).subarray(0, 4).toString(), "%PDF");
+});

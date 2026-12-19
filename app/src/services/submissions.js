@@ -4,6 +4,7 @@
 const db = require("../db");
 const { DomainError } = require("../domain/errors");
 const { assertCan, can } = require("../domain/policy");
+const rules = require("../domain/rules");
 const files = require("./assignment-files");
 const notify = require("./assignment-notify");
 const { requireAssignment, policyTarget, isGroupMember, canSeeSubmission, submissionDetail } = require("./assignments");
@@ -77,14 +78,40 @@ function removeFile(actor, subId, fileId) {
   return detail(sub.id);
 }
 
+function addLink(actor, subId, { url } = {}) {
+  const { sub, a } = load(subId);
+  assertWork(actor, sub, a);
+  if (sub.status === "acceptat") throw new DomainError("INVALID", "Lucrarea e deja acceptată.");
+  const clean = rules.normalizeSubmissionLink(url);
+  const version = sub.status === "predat" ? sub.current_version : sub.current_version + 1;
+  const existing = db.prepare("SELECT url FROM submission_links WHERE submission_id = ? AND version = ?").all(sub.id, version);
+  if (existing.some((l) => l.url === clean)) throw new DomainError("INVALID", "Linkul e deja adăugat.");
+  if (existing.length >= rules.SUBMISSION_LINKS_MAX_PER_VERSION) {
+    throw new DomainError("INVALID", `Maxim ${rules.SUBMISSION_LINKS_MAX_PER_VERSION} de linkuri la o predare.`);
+  }
+  db.prepare("INSERT INTO submission_links (submission_id, version, url, uploaded_by) VALUES (?, ?, ?, ?)").run(sub.id, version, clean, actor.id);
+  return detail(sub.id);
+}
+
+function removeLink(actor, subId, linkId) {
+  const { sub, a } = load(subId);
+  assertWork(actor, sub, a);
+  const l = db.prepare("SELECT * FROM submission_links WHERE id = ? AND submission_id = ?").get(linkId, sub.id);
+  if (!l) throw new DomainError("NOT_FOUND", "Link negăsit.");
+  if (l.version <= sub.current_version) throw new DomainError("INVALID", "Linkurile predate nu se mai pot șterge.");
+  db.prepare("DELETE FROM submission_links WHERE id = ?").run(l.id);
+  return detail(sub.id);
+}
+
 function submit(actor, subId) {
   const { sub, a } = load(subId);
   assertWork(actor, sub, a);
   if (sub.status === "predat" || sub.status === "acceptat") throw new DomainError("INVALID", "Lucrarea e deja predată.");
   const draftFiles = db.prepare("SELECT COUNT(*) c FROM submission_files WHERE submission_id = ? AND version = ?").get(sub.id, sub.current_version + 1).c;
   const t = db.prepare("SELECT COUNT(*) total, COALESCE(SUM(done), 0) done FROM submission_todos WHERE submission_id = ?").get(sub.id);
-  if (draftFiles === 0 && !(t.total > 0 && t.done === t.total)) {
-    throw new DomainError("INVALID", "Încarcă cel puțin un fișier sau bifează tot to-do-ul înainte să predai.");
+  const draftLinks = db.prepare("SELECT COUNT(*) c FROM submission_links WHERE submission_id = ? AND version = ?").get(sub.id, sub.current_version + 1).c;
+  if (draftFiles === 0 && draftLinks === 0 && !(t.total > 0 && t.done === t.total)) {
+    throw new DomainError("INVALID", "Încarcă cel puțin un fișier sau un link, ori bifează tot to-do-ul înainte să predai.");
   }
   db.prepare(`UPDATE submissions SET status = 'predat', current_version = current_version + 1, submitted_by = ?,
     submitted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`).run(actor.id, sub.id);
@@ -138,4 +165,4 @@ function myTodos(actor) {
   `).all(actor.id);
 }
 
-module.exports = { toggleTodo, addFiles, removeFile, submit, unsubmit, review, submissionFile, myTodos };
+module.exports = { toggleTodo, addFiles, removeFile, addLink, removeLink, submit, unsubmit, review, submissionFile, myTodos };

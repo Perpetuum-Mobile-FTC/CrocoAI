@@ -1,6 +1,6 @@
 # CrocoAI — Teme și grupuri (API)
 
-Owner: `src/services/groups.js`, `src/services/assignments.js`, `src/services/submissions.js` (+ `assignment-files.js`, `assignment-notify.js`), `src/routes/groups.js`, `src/routes/assignments.js`, `src/routes/submissions.js`, `src/ai/tools-assignments.js`, `public/js/pages/teme.js`, `public/js/pages/grupuri.js`. Design: `docs/design-teme-grupuri.md`. Permisiuni: `src/domain/policy.js` `groups.*`, `assignments.*`, `submissions.*`. Reguli: `src/domain/rules.js` (dacă e necesar).
+Owner: `src/services/groups.js`, `src/services/assignments.js`, `src/services/submissions.js` (+ `assignment-files.js`, `assignment-notify.js`), `src/routes/groups.js`, `src/routes/assignments.js`, `src/routes/submissions.js`, `src/ai/tools-assignments.js`, `public/js/pages/teme.js`, `public/js/pages/grupuri.js`. Design: `docs/design-teme-grupuri.md`. Permisiuni: `src/domain/policy.js` `groups.*`, `assignments.*`, `submissions.*`. Reguli: `src/domain/rules.js` (`normalizeSubmissionLink`, plafon linkuri).
 
 Toate endpoint-urile de mai jos necesită cookie-ul `crocoai_token` (`requireAuth`), la fel ca restul API-ului v2. Erorile sunt `DomainError` → `{error, article?, code}` (design-v2 §1).
 
@@ -92,8 +92,14 @@ Status: `de_facut` | `predat` | `de_refacut` | `acceptat`. Versiuni: `current_ve
 ### DELETE /:id/files/:fileId
 `submissions.work` (doar din draft). Răspuns: `SubmissionDetail`.
 
+### POST /:id/links
+`submissions.work`. Body: `{url}`. Doar `http://` / `https://` (trim, max 2000 caractere; `javascript:`, `data:` etc. → 400), max 20 linkuri pe versiune, duplicat în aceeași versiune → 400. Aceleași reguli de versiune ca la fișiere (draft → `current_version+1`; cât e `predat` → versiunea predată; `acceptat` → refuz). Răspuns: `SubmissionDetail`.
+
+### DELETE /:id/links/:linkId
+`submissions.work` (doar din draft, ca fișierele). Răspuns: `SubmissionDetail`.
+
 ### POST /:id/submit
-`submissions.work`. Cere ≥1 fișier SAU toate bifele făcute. Răspuns: `SubmissionDetail`.
+`submissions.work`. Cere ≥1 fișier SAU ≥1 link în ciornă SAU toate bifele făcute (altfel 400: „Încarcă cel puțin un fișier sau un link, ori bifează tot to-do-ul înainte să predai.”). Răspuns: `SubmissionDetail`.
 
 ### POST /:id/unsubmit
 `submissions.work`. Doar din `predat` (neverificat): versiunea predată redevine ciornă, status → `de_facut` (sau `de_refacut` dacă a mai fost verificată). Răspuns: `SubmissionDetail`.
@@ -108,7 +114,7 @@ Status: `de_facut` | `predat` | `de_refacut` | `acceptat`. Versiuni: `current_ve
 
 ## Interfață de răspuns pentru predări
 
-**SubmissionDetail**: `{id, status, member_id?, member_name?, current_version, submitted_at?, submitted_by_name?, late, review_comment?, reviewed_at?, reviewed_by_name?, todos: [{todo_id, text, done, done_at?, done_by_name?, assignee_name?}], files: [{id, version, filename, size, created_at, uploaded_by_name?}]}`.
+**SubmissionDetail**: `{id, status, member_id?, member_name?, current_version, submitted_at?, submitted_by_name?, late, review_comment?, reviewed_at?, reviewed_by_name?, todos: [{todo_id, text, done, done_at?, done_by_name?, assignee_name?}], files: [{id, version, filename, size, created_at, uploaded_by_name?}], links: [{id, version, url, created_at, uploaded_by_name?}]}`.
 
 ---
 

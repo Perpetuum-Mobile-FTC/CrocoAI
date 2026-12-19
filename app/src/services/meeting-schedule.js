@@ -9,7 +9,7 @@ const { bucharestToUtcMs } = require("../domain/time"); // DST-aware local -> UT
 const attendanceSvc = require("./attendance");
 const googleMeetSvc = require("./google-meet");
 const eventsSvc = require("./events");
-const notificationsSvc = require("./notifications");
+const { deliver } = require("./delivery");
 const waGateway = require("./wa-gateway");
 const audience = require("./meeting-audience");
 const {
@@ -53,8 +53,8 @@ async function resolveMeet(d) {
 
 function placeOf(d, link) { return d.mode === "online" ? link : String(d.location).trim(); }
 
-// One group message (TEAM_GROUP_ID, if set; the audience named in the text) + an in-app notification
-// for every invited member (design-sedinte-v3.md §1). No DMs.
+// One group message (TEAM_GROUP_ID, if set; the audience named in the text) + an in-app notification and push
+// for every invited member (design-sedinte-v3.md §1, design-aplicatii-mobile.md). No WhatsApp DMs.
 async function announce(kind, { title, date, time, place, agenda, session, label }) {
   const what = label ? `${label} — ${title}, ${dayLabel(date)}, ora ${time}` : `${title} — ${dayLabel(date)}, ora ${time}`;
   let text;
@@ -69,7 +69,8 @@ async function announce(kind, { title, date, time, place, agenda, session, label
   // Link: the Ședințe section for those who can see it, otherwise Acasă (their upcoming-meetings card).
   for (const id of attendanceSvc.invitedMemberIds(session)) {
     const member = db.prepare("SELECT * FROM members WHERE id = ?").get(id);
-    notificationsSvc.create(id, "meeting", inAppTitle, text.replace(/^\S+\s/, ""), audience.sectionAccess(member) ? "/sedinte" : "/");
+    // Not awaited: the in-app row is written synchronously, the push must not hold up the request.
+    deliver(id, { type: "meeting", title: inAppTitle, body: text.replace(/^\S+\s/, ""), link: audience.sectionAccess(member) ? "/sedinte" : "/" });
   }
   if (process.env.TEAM_GROUP_ID) await waGateway.sendWhatsApp(process.env.TEAM_GROUP_ID, text);
 }

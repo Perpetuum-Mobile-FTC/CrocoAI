@@ -70,4 +70,14 @@ function splitForPrefill(full) {
   return { first_name: words.slice(0, -1).join(" "), last_name: words[words.length - 1] };
 }
 
-module.exports = { MAX_PART, normalizeNamePart, composeFullName, namePartError, validateNameParts, hasParts, legacyNameColumns, splitForPrefill };
+// Portfolio privacy (FTC manual A201: "first names and last initials"): "Andrei B.". Without stored parts the name is
+// not guessed (word order varies, lessons 2026-10-22): initials only ("A. B."), `complete: false`.
+function portfolioName(member) {
+  const m = member || {};
+  const initial = (s) => `${String(s).trim().charAt(0).toLocaleUpperCase("ro")}.`;
+  if (m.first_name && m.last_name) return { name: `${normalizeNamePart(m.first_name)} ${initial(m.last_name)}`, complete: true };
+  const words = String(m.full_name || "").trim().split(/\s+/).filter(Boolean);
+  return { name: words.length ? words.map(initial).join(" ") : "?", complete: false };
+}
+
+module.exports = { portfolioName, MAX_PART, normalizeNamePart, composeFullName, namePartError, validateNameParts, hasParts, legacyNameColumns, splitForPrefill };

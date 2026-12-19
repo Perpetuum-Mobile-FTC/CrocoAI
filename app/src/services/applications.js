@@ -4,6 +4,7 @@ const { TEAM } = require("../domain/team");
 const crypto = require("crypto");
 const { ipKey } = require("../domain/ip");
 const db = require("../db");
+const { deliver } = require("./delivery");
 const { DomainError } = require("../domain/errors");
 const { assertCan } = require("../domain/policy");
 const profile = require("../domain/profile");
@@ -51,8 +52,9 @@ function create(input, ip) {
     v.motivation, v.source || null, now, v.is_minor ? now : null, now, regulament.version(), hashIp(ip)
   );
 
+  // A request to approve: in-app + push (no WhatsApp, as before).
   for (const l of audience.activeLeaders()) {
-    notifications.create(l.id, "application_new", "Cerere nouă de înscriere", `${v.full_name} a trimis o cerere de înscriere în echipă.`, "/echipa?tab=cereri");
+    deliver(l.id, { type: "application_new", title: "Cerere nouă de înscriere", body: `${v.full_name} a trimis o cerere de înscriere în echipă.`, link: "/echipa?tab=cereri" });
   }
 
   return { id: info.lastInsertRowid };

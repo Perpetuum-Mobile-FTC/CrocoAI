@@ -70,7 +70,7 @@ test("services/audience: department of a session / assignment / group info", () 
 test("no service keeps its own copy of the audience helpers", () => {
   const dir = path.join(__dirname, "..", "src", "services");
   for (const f of fs.readdirSync(dir)) {
-    if (f === "audience.js") continue;
+    if (f === "audience.js" || !f.endsWith(".js")) continue; // skips sub-folders (push/)
     const src = fs.readFileSync(path.join(dir, f), "utf8");
     assert.doesNotMatch(src, /function (teamInfo|sessionDept|assignmentDept)\b/, f);
     assert.doesNotMatch(src, /deptFilter|HEAD_OF\b/, f);

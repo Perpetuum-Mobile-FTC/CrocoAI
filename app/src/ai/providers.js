@@ -3,9 +3,8 @@
 // an in-memory cooldown (until the reset time in its message, else AI_PROVIDER_COOLDOWN_MIN) and is
 // skipped without a call while it lasts. Team Leaders are told once when a provider goes down and
 // once when it recovers - never with conversation content.
-const notifications = require("../services/notifications");
 const audience = require("../services/audience");
-const waGateway = require("../services/wa-gateway");
+const { deliver } = require("../services/delivery");
 
 const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5"; // production model (decision Luca, CLAUDE.md „Consum AI”)
 const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
@@ -119,10 +118,8 @@ function hhmm(ms) {
 function notifyLeaders(title, body) {
   try {
     for (const l of audience.activeTeamLeaders()) {
-      notifications.create(l.id, "ai_provider", title, body, null);
-      if (l.phone && !l.phone.startsWith("pending-")) {
-        Promise.resolve(waGateway.sendWhatsApp(l.phone, `${title}: ${body}`)).catch(() => {});
-      }
+      // In-app + push, or WhatsApp on a verified phone (A3). Not awaited: never delays the AI reply.
+      deliver(l.id, { type: "ai_provider", title, body, link: null, whatsappText: `${title}: ${body}`, waVia: "direct" });
     }
   } catch (e) {
     console.error("[AI-PROVIDER] notify failed:", e.message);
@@ -176,8 +173,10 @@ function markAllDown() {
 //    provider would repeat the action) -> { provider, stopped: true }.
 // `onFailure(provider, attempt, err)` lets the caller record the failed attempt's tokens.
 // Returns { provider, result }, { provider, stopped: true }, or null when nothing answered.
-async function runWithFallback(fn, { onFailure } = {}) {
-  for (const provider of list()) {
+// `only(provider)` (optional) restricts the chain, e.g. to Claude for image input; an exhausted restricted chain
+// does not announce „AI indisponibil” (the other providers may be fine).
+async function runWithFallback(fn, { onFailure, only } = {}) {
+  for (const provider of list().filter((p) => !only || only(p))) {
     if (cooldownUntil(provider.id) > Date.now()) continue;
     const abortController = new AbortController();
     const attempt = { usage: { input_tokens: 0, output_tokens: 0 }, costUsd: 0, wrote: false };
@@ -211,7 +210,7 @@ async function runWithFallback(fn, { onFailure } = {}) {
       clearTimeout(timer);
     }
   }
-  markAllDown();
+  if (!only) markAllDown();
   return null;
 }
 

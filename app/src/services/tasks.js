@@ -39,7 +39,8 @@ function create(actor, data) {
   checkTitle(title);
   const remindAt = parseRemindAt(remind_at);
   const assignee = assigned_member_id && assigned_member_id !== actor.id ? assigned_member_id : null;
-  if (assignee) assertCan(actor, "tasks.assign");
+  // Managers, or a Non-Tehnic coordinator / area lead for a member of their team (policy tasks.assign).
+  if (assignee) assertCan(actor, "tasks.assign", require("./nontech-roles").taskTarget(actor, assignee));
   let assignedName = null;
   const targetId = assignee || actor.id;
   if (remindAt) assertReminderSlot(targetId);
@@ -62,7 +63,9 @@ function list(actor, { status, mine, withReminder, reminded } = {}) {
   if (reminded !== undefined) { sql += " AND reminded = ?"; params.push(reminded ? 1 : 0); }
   sql += withReminder ? " ORDER BY remind_at" : " ORDER BY due_date IS NULL, due_date, id DESC";
   // Per-row rights for the UI (policy tasks.edit / tasks.delete) - the SPA never recomputes them.
-  return db.prepare(sql).all(...params).map((t) => ({ ...t, can_edit: can(actor, "tasks.edit", t), can_delete: can(actor, "tasks.delete", t) }));
+  // A TikTok task (Art. 29.4) reveals behaviours: only for those who may see them.
+  const visible = (t) => t.kind !== "tiktok" || can(actor, "behaviors.view", db.prepare("SELECT * FROM members WHERE id = ?").get(t.assigned_member_id));
+  return db.prepare(sql).all(...params).filter(visible).map((t) => ({ ...t, can_edit: can(actor, "tasks.edit", t), can_delete: can(actor, "tasks.delete", t) }));
 }
 
 function updateStatus(actor, id, status) {

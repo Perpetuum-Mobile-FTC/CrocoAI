@@ -81,6 +81,46 @@ POST body: `{ name, relation?, phone?, email? }`.
 
 ---
 
+## Comportamente — `/api/behaviors` (2026-12-17)
+
+Comportamente pozitive / negative date de conducere. Catalog: `src/domain/behaviors.js` (generale + robotică). Nu sunt
+sancțiuni (acelea: `/api/warnings`). Permisiuni `behaviors.*` în `policy.js`: TL / co-leader → membri, voluntari și șefii de
+departament; șeful → membrii și voluntarii departamentului lui („ambele” = ambii șefi); nimeni sieși. TL, co-leader,
+mentorii și alumni nu primesc. Le văd: membrul, TL / co-leader / mentorii, șeful care i le poate da.
+
+- `GET /catalog` — `{ types, groups, note_max, items }` (cine poate înregistra).
+- `GET /summary` — `{ season, members: [{ id, name, role, department, counts: { pozitiv, negativ }, can_record }] }` (OVERSIGHT; șeful doar oamenii lui).
+- `GET /member/:id` — `{ season, counts, can_record, items }`; `counts` = sezonul curent, `items` = toate.
+- `POST /` — `{ member_ids: [], key, note? }`, maximum 60 de membri, totul sau nimic; notificare în platformă + push, fără WhatsApp.
+- `DELETE /:id` — autorul sau TL / co-leader.
+
+`GET /api/home` → `behaviors` (ultimele 3 + totaluri; null pentru cine nu primește). Tool AI: `comportamentele_mele`. Retenție: 36 de luni.
+
+---
+
+## Buget — `/api/budget` (2026-12-19, `docs/design-buget.md`)
+
+Registru de încasări și cheltuieli (RON; altă monedă cu curs, convertită la salvare), buget pe categorii pe sezon.
+Banii trec prin fundație (Art. 32.3), platforma doar îi evidențiază. Sume în API = lei cu zecimale.
+Permisiuni `budget.*` în `policy.js` (predicat `isFundraiser`): totalurile le vede orice cont activ / în pauză; rândurile,
+fișierele și exportul doar OVERSIGHT + fundraiseri; încasări: fundraiseri + MANAGERS; cheltuieli: MANAGERS;
+editare: autorul sau TL / co-leader; ștergere (soft, cu motiv): doar TL; bugetul pe sezon: TL / co-leader.
+
+- `GET /summary?season=` — `{ balance: { income, paid, planned, available, after_planned }, season, seasons, season_totals, categories: [{ key, label, budget, spent, planned, remaining }], catalog, can }`.
+- `GET /entries?kind&category&season&include_deleted=1` — rândurile (cele mai noi întâi), cu `approval` (Art. 46.2), `sponsor_level`, `file`, `can_edit`, `can_delete`.
+- `GET /entries/:id`, `POST /entries` (JSON sau multipart cu `file`), `PUT /entries/:id`, `POST /entries/:id/file`, `GET /entries/:id/file`.
+- `DELETE /entries/:id` — `{ reason }`; rândul rămâne (`include_deleted=1`) și iese din totaluri.
+- `PUT /plan` — `{ season?, lines: [{ category, amount|null }] }` → summary.
+- `GET /export/csv?season=`, `GET /export/html?season=` — registrul sezonului cu sold inițial / după fiecare rând / final.
+
+Câmpuri: `kind` (`incasare`|`cheltuiala`), `amount`, `currency`, `exchange_rate`, `date`, `notes`; încasare: `source_type`,
+`source_name`, `sponsor_id` (placeholder); cheltuială: `category`, `description`, `supplier`, `status` (`planificata`|`platita`),
+`paid_by`, `reimburse_status` (`de_rambursat`|`rambursat`) + `reimburse_to_member_id` sau `reimburse_to_name`, `inventory_item_id` (placeholder).
+Fiecare scriere → `audit_log` (`budget.*`). `GET /api/home` → `budget` (`{ available, planned, after_planned }`). Tool-uri AI (doar citire):
+`buget_echipa`, `buget_detalii`.
+
+---
+
 ## Admin (member management) — `/api/admin` — LEADERS only
 
 ### GET /api/admin/members
@@ -300,7 +340,9 @@ GET `/` → `{ unread_count, notifications: [...] }` (own only). POST `/:id/read
 
 Types (seeded, `GET /api/documents/types`): `anexa5_confidentialitate`, `anexa6_regulament`,
 `anexa13_foto_video`, `fisa_medicala`, `first_policies`, `consimtamant_participanti_majori`,
-`consimtamant_imagine_majori`, `acord_parental_deplasare`. Each has `required_for`
+`consimtamant_imagine_majori`, `consimtamant_participanti_minori`, `consimtamant_imagine_minori`,
+`acord_parental_deplasare`. A type for the other age group is never listed and its upload is refused (400).
+Age = `rules.memberIsMinor` (unknown birthdate → minor, except mentors). Each has `required_for`
 (`toti|minori|majori|deplasare_minori`), `article`, `source` (`pdf|html-anexa|html-form`).
 
 ### GET /api/documents/me

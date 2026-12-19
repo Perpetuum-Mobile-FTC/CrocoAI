@@ -48,7 +48,15 @@ test("GET /api/auth/me carries a flat permissions map (UI_ACTIONS), computed by 
   assert.equal(tl.permissions["events.manage_urgenta"], true);
 
   const member = (await getJson("/api/auth/me", await login(BASE, M.a.phone))).body;
-  assert.ok(Object.values(member.permissions).every((v) => v === false), "a plain member has none of the UI rights");
+  // A plain member has none of the UI rights, except the ones every active member gets by design (each checked in its own test):
+  // inventory.view (design-inventar.md §3), nontech_roles.choose (design-roluri-nontehnic.md §1),
+  // notebook.create (design-caiet-outreach.md §4), portfolio.view (design-portofoliu.md §6),
+  // lab.view + posts.view (docs/design-program-lucru.md), budget.view (docs/design-buget.md),
+  // tech.view (docs/design-tehnic-3d.md).
+  const PLAIN_MEMBER_RIGHTS = ["inventory.view", "nontech_roles.choose", "notebook.create", "portfolio.view", "lab.view", "posts.view", "budget.view", "tech.view"];
+  for (const k of PLAIN_MEMBER_RIGHTS) assert.equal(member.permissions[k], true, k);
+  // inventory.edit/order follow the department („ambele” here), checked in inventory.test.js.
+  assert.ok(Object.entries(member.permissions).every(([k, v]) => PLAIN_MEMBER_RIGHTS.includes(k) || k.startsWith("inventory.") || v === false), "a plain member has none of the other UI rights");
 
   const mentor = (await getJson("/api/auth/me", await login(BASE, M.mentor.phone))).body.permissions;
   assert.equal(mentor["events.manage"], false);
@@ -210,7 +218,8 @@ test("retention: deletes only what is past its period, keeps the rest and ai_usa
 
   assert.deepEqual(counts, {
     rejected_applications: 1, messages: 1, wa_message_log: 1, web_chat_messages: 1, ai_flags: 1,
-    meeting_audio: 1, chat_messages: 2, chat_conversations: 1, audit_log: 1, medical_destroyed: 0, medical_orphans_removed: 0, medical_file_failures: 0,
+    meeting_audio: 1, chat_messages: 2, chat_conversations: 1, behaviors: 0, devices: 0, audit_log: 1, lab_plans: 0, medical_destroyed: 0, medical_orphans_removed: 0, medical_file_failures: 0,
+    notebook_inbox: 0, stem_contacts_anonymized: 0, sponsor_contacts_anonymized: 0, // covered in caiet.test.js / outreach.test.js
   });
   assert.equal(db.prepare("SELECT 1 FROM audit_log WHERE id = ?").get(auditOld), undefined, "audit rows > 2 years deleted");
   assert.ok(db.prepare("SELECT 1 FROM audit_log WHERE id = ?").get(auditNew), "audit rows < 2 years kept");

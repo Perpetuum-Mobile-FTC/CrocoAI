@@ -53,6 +53,9 @@
       color: var(--warning); text-align: center; margin-bottom: 16px; font-weight: 600; padding: 10px;
       background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: var(--radius);
     }
+    .pw-info { color: var(--text-muted); text-align: center; margin-bottom: 4px; font-size: 0.95em; }
+    .login-box form.hidden { display: none; }
+    .link-btn { background: none; border: 0; color: var(--primary); font: inherit; cursor: pointer; padding: 10px; min-height: 44px; text-decoration: underline; }
     .login-alt { text-align: center; margin-top: 16px; font-size: 0.95em; color: var(--text-muted); }
     @media (max-width: 480px) {
       .login-box { padding: 28px 20px; }
@@ -89,7 +92,35 @@
         <button class="btn" type="submit" id="login-btn">Conectează-te</button>
         <div class="login-error" id="error" role="alert"></div>
       </form>
-      <p class="login-alt"><a href="/inscriere" class="text-link">Nu ai cont? Înregistrează-te</a></p>
+      <p class="login-alt"><button type="button" class="link-btn" id="forgot-link">Am uitat parola</button></p>
+      <p class="login-alt" id="register-link"><a href="/inscriere" class="text-link">Nu ai cont? Înregistrează-te</a></p>
+    </section>
+
+    <!-- Forgot password: step 1 asks for a WhatsApp code, step 2 sets the new password -->
+    <section id="forgot-section" class="change-pw-section">
+      <form class="form" id="forgot-form" method="post" novalidate>
+        <p class="pw-info">Scrie telefonul sau utilizatorul contului. Îți trimitem un cod pe WhatsApp.</p>
+        <label class="sr-only" for="forgot-id">Telefon sau utilizator</label>
+        <input type="text" id="forgot-id" placeholder="telefon sau username" class="input" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <button class="btn" type="submit" id="forgot-btn">Trimite codul</button>
+        <div class="login-error" id="forgot-error" role="alert"></div>
+      </form>
+      <form class="form hidden" id="reset-form" method="post" novalidate>
+        <p class="pw-info" id="reset-info">Dacă există un cont cu aceste date, ai primit pe WhatsApp un cod de 6 cifre (valabil 10 minute).</p>
+        <input type="text" name="username" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true">
+        <label class="sr-only" for="reset-code">Cod</label>
+        <input type="text" id="reset-code" placeholder="Codul de 6 cifre" class="input" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        <label class="sr-only" for="reset-password">Parolă nouă</label>
+        <div class="password-field">
+          <input type="password" id="reset-password" placeholder="Parolă nouă (minim 8 caractere)" class="input" autocomplete="new-password">
+          <button type="button" class="pw-toggle" data-pw-toggle="reset-password" aria-label="Arată parola" aria-pressed="false">Arată</button>
+        </div>
+        <label class="sr-only" for="reset-confirm">Confirmă parola</label>
+        <input type="password" id="reset-confirm" placeholder="Confirmă parola" class="input" autocomplete="new-password">
+        <button class="btn" type="submit" id="reset-btn">Salvează parola</button>
+        <div class="login-error" id="reset-error" role="alert"></div>
+      </form>
+      <p class="login-alt"><button type="button" class="link-btn" id="forgot-back">Înapoi la conectare</button></p>
     </section>
 
     <!-- Change Password Form -->

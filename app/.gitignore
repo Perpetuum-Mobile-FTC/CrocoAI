@@ -8,3 +8,8 @@ test/*.db-wal
 test/*.db-shm
 test/backups/
 test/._routes_test_documents/
+
+# Robot 3D export (scripts/robot3d/README.md): local venv + tessellation cache
+scripts/robot3d/.venv/
+scripts/robot3d/.cache/
+scripts/robot3d/__pycache__/

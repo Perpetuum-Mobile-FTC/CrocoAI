@@ -1,0 +1,82 @@
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+
+// versionCode / versionName: mobile/version.json (bumped by scripts/release-android.sh).
+def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../version.json'))
+
+// Release signing (never in git): env CROCOAI_KEYSTORE_FILE / CROCOAI_KEYSTORE_PASSWORD / CROCOAI_KEY_ALIAS /
+// CROCOAI_KEY_PASSWORD, else the properties file at CROCOAI_KEYSTORE_PROPERTIES or android/keystore.properties
+// (storeFile, storePassword, keyAlias, keyPassword). Without a keystore, assembleRelease gives an unsigned APK.
+def signingProps = new Properties()
+def signingFile = file(System.getenv('CROCOAI_KEYSTORE_PROPERTIES') ?: rootProject.file('keystore.properties'))
+if (signingFile.exists()) signingFile.withInputStream { signingProps.load(it) }
+def signing = { String env, String key -> System.getenv(env) ?: signingProps.getProperty(key) }
+def releaseStoreFile = signing('CROCOAI_KEYSTORE_FILE', 'storeFile')
+
+android {
+    namespace "tech.perpetuummobile.crocoai"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "tech.perpetuummobile.crocoai"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode appVersion.versionCode as int
+        versionName appVersion.versionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    kotlinOptions {
+        jvmTarget = '21' // matches capacitor.build.gradle's Java 21
+    }
+    signingConfigs {
+        if (releaseStoreFile) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword signing('CROCOAI_KEYSTORE_PASSWORD', 'storePassword')
+                keyAlias signing('CROCOAI_KEY_ALIAS', 'keyAlias') ?: 'crocoai'
+                keyPassword signing('CROCOAI_KEY_PASSWORD', 'keyPassword') ?: signing('CROCOAI_KEYSTORE_PASSWORD', 'storePassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (releaseStoreFile) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+// The opt-in live ntfy test (NtfyLiveTest) depends on this env var: rerun when it changes.
+tasks.withType(Test).configureEach {
+    inputs.property("ntfyLiveTopic", System.getenv("NTFY_LIVE_TOPIC") ?: "")
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    // CrocoPush (ntfy listener): no Google Play services / Firebase.
+    implementation "com.squareup.okhttp3:okhttp:$okhttpVersion"
+    implementation "androidx.work:work-runtime:$androidxWorkVersion"
+    testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.json:json:$orgJsonVersion" // android.jar's org.json is a stub in JVM unit tests
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+

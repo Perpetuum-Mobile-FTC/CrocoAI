@@ -28,6 +28,13 @@ const DEFAULT_COMPETITION_LEVEL = "regional";
 const MANDATORY_COMPETITION_LEVELS = ["regional", "national"]; // Art. 22.1
 // „Văzut ultima dată”: an authenticated request updates members.last_seen_at at most this often.
 const LAST_SEEN_RESOLUTION_MS = 60 * 60 * 1000;
+// Sliding 30-day session (design-aplicatii-mobile.md): a cookie older than this is re-issued on use.
+const SESSION_REFRESH_MS = 24 * 3600 * 1000;
+
+// Mobile push (design-aplicatii-mobile.md): Android has no delivery feedback, so its heartbeat must be fresh;
+// any device unseen this long is not pushed to (WhatsApp takes over).
+const PUSH_ANDROID_STALE_MS = 3 * 3600 * 1000;
+const PUSH_DEVICE_IDLE_MS = 30 * 24 * 3600 * 1000;
 const MIN_SESSIONS_FOR_PCT_SIGNAL = 4; // Art. 20.1, avoid noise with too few data points
 
 // Season id "2026-2027" for any date between 2026-09-01 and 2027-08-31 (sep -> aug).
@@ -182,6 +189,13 @@ function isMinor(birthdate, now = new Date()) {
   return age < 18;
 }
 
+// Minor or adult for documents and consents. Mentors register without a birthdate and are adults (also while the role
+// waits for confirmation); for anyone else an unknown birthdate counts as minor.
+function memberIsMinor(member) {
+  if (!member.birthdate && (member.role === "mentor" || member.requested_role === "mentor")) return false;
+  return isMinor(member.birthdate);
+}
+
 // --- Faza 2 (design-phase2.md §3) ---
 const MINUTES_RETENTION_SEASONS = 3; // Art. 49.2: procese verbale — 3 sezoane
 const MAJOR_DECISION_NOTICE_DAYS = 3; // Art. 47.3: propunere cu minimum 3 zile înainte
@@ -218,15 +232,17 @@ function minutesRetentionUntil(meetingDate) {
 }
 
 // Who signs each document and how to submit it (design v2 §7) — the ONLY definition; the
-// Documente page and the AI agent both show this text. `minor` = rules.isMinor(member.birthdate).
+// Documente page and the AI agent both show this text. `minor` = rules.memberIsMinor(member).
 const DOCUMENT_SIGNERS = {
   anexa5_confidentialitate: { minor: "Semnezi tu și părintele/tutorele.", adult: "Semnezi tu.", article: "Art. 14.2" },
   anexa6_regulament: { minor: "Semnezi tu și părintele/tutorele.", adult: "Semnezi tu.", article: "Art. 14.2" },
   anexa13_foto_video: { minor: "Semnează părintele/tutorele.", adult: "Semnezi tu.", article: "Art. 59.2" },
   fisa_medicala: { minor: "Completează părintele/tutorele (vizibilă doar ție, Team Leader-ului și mentorilor, în caz de urgență).", adult: "O completezi tu (vizibilă doar ție, Team Leader-ului și mentorilor, în caz de urgență).", article: "Art. 58.3" },
-  first_policies: { minor: "Semnează părintele/tutorele, pe varianta pentru minori.", adult: "Semnezi tu, pe varianta pentru majori.", article: "program FTC România" },
+  first_policies: { minor: "Semnează părintele/tutorele.", adult: "Semnezi tu.", article: "program FTC România" },
   consimtamant_participanti_majori: { minor: "Nu se aplică minorilor.", adult: "Semnezi tu.", article: "program FTC" },
   consimtamant_imagine_majori: { minor: "Nu se aplică minorilor.", adult: "Semnezi tu.", article: "program FTC" },
+  consimtamant_participanti_minori: { minor: "Semnează părintele/tutorele.", adult: "Nu se aplică majorilor.", article: "program FTC" },
+  consimtamant_imagine_minori: { minor: "Semnează părintele/tutorele.", adult: "Nu se aplică majorilor.", article: "program FTC" },
   acord_parental_deplasare: { minor: "Semnează părintele/tutorele, cu cel puțin 7 zile înainte de deplasare.", adult: "Nu se aplică majorilor.", article: "Art. 50.3" },
 };
 const DOCUMENT_STEPS = "Pași: deschide pagina Documente din CrocoAI → „Descarcă șablonul” → semnează → „Încarcă” (scan sau poză clară) → îl aprobă Team Leader-ul sau Co-Leader-ul.";
@@ -249,6 +265,19 @@ const RESOURCE_CATEGORIES = [
 ];
 // Cloudflare tunnel caps request bodies at 100 MB; stay well under.
 const RESOURCE_MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+// Portofoliu (docs/design-portofoliu.md §3) - FTC Competition Manual 2026-27, A201 (not the Regulament).
+const PORTFOLIO_ARTICLE = "Competition Manual A201";
+const PORTFOLIO_MAX_CONTENT_PAGES = 15; // A201.B: 1 cover + max 15 content pages
+const PORTFOLIO_MAX_BYTES = 15 * 1000 * 1000; // A201.D "less than 15MB": the stricter (decimal) reading
+const PORTFOLIO_WARN_BYTES = 14 * 1000 * 1000; // close to the limit -> warn
+const PORTFOLIO_UPLOAD_MAX_BYTES = 40 * 1024 * 1024; // accept larger files so the checker can report them
+// A201.C: US Letter (612x792 pt) or A4 (595.28x841.89 pt), either orientation.
+const PORTFOLIO_PAGE_SIZES = [{ label: "A4", w: 595.28, h: 841.89 }, { label: "US Letter", w: 612, h: 792 }];
+const PORTFOLIO_PAGE_SIZE_TOLERANCE_PT = 3;
+// A201: "Avoid fonts under 10 pt". Font size is estimated from word heights; warn below this estimate.
+const PORTFOLIO_MIN_FONT_PT = 10;
+const PORTFOLIO_FONT_WARN_PT = 9.5;
 
 // ── Securitate (docs/design-securitate-2026-10.md, decizie Luca 2026-10-16) - no Regulament article ──
 // A1: one password policy everywhere (change, reset, registration). 72 = bcrypt's input limit.
@@ -284,7 +313,122 @@ const RETENTION = {
   oldTeamChat: { days: 90, article: "Art. 41.1" },
   // Medical-sheet access log (audit_log): long enough to answer an access request or an incident, not forever.
   auditLog: { years: 2, article: "Art. 41.2, 41.7" },
+  // Behaviours (services/behaviors.js): as long as sanctions, the closest document type (3 sezoane).
+  behaviors: { months: 36, article: "Art. 49.2" },
+  // Registered app devices (push tokens) of members who left the team (status 'iesit').
+  devices: { memberStatus: "iesit", article: "Art. 41.8" },
+  // Caiet: WhatsApp photos never attached to a notebook entry (docs/design-caiet-outreach.md §2).
+  notebookInbox: { hours: 24, article: "Art. 41.1" },
+  // Contacte STEM: the person's name is erased this long after the last interaction; organization + learning stay.
+  stemContacts: { months: 24, article: "Art. 41.1" },
+  // Sponsori: the contact person of a refused sponsor is erased this long after the last change.
+  sponsorContacts: { months: 24, status: "refuzat", article: "Art. 41.1" },
+  // Lab schedule (services/lab-schedule.js): where a member planned to be is only useful for planning.
+  labSchedule: { months: 6, article: "Art. 41.1" },
 };
+
+// ── Caiet de inginerie + Outreach (docs/design-caiet-outreach.md) — FTC Competition Manual 2026-27, section 6 ──
+// A201.E: the PORTFOLIO only includes progress since 1 January 2026 (judges' "current season").
+const PORTFOLIO_EVIDENCE_FROM = "2026-01-01";
+function portfolioEligible(date) {
+  return !!date && String(date).slice(0, 10) >= PORTFOLIO_EVIDENCE_FROM;
+}
+// Team judged awards the evidence supports (manual §6.3), with what the judges look for.
+const PORTFOLIO_AWARDS = [
+  { key: "think", label: "Think", hint: "Procesul de inginerie: lecții învățate, variante comparate, calcule." },
+  { key: "control", label: "Control", hint: "Componente → problemă → funcție, feedback de la senzori, fiabilitate." },
+  { key: "innovate", label: "Innovate", hint: "Soluție creativă, unică, cu riscul asumat." },
+  { key: "design", label: "Design", hint: "Design industrial, estetică și funcționalitate, iterații." },
+  { key: "connect", label: "Connect", hint: "Plan de învățare; relații cu profesioniști STEM: ce am învățat." },
+  { key: "reach", label: "Reach", hint: "Obiective + strategie de outreach; recrutare de echipe/coach/mentori/voluntari noi în FIRST." },
+  { key: "sustain", label: "Sustain", hint: "Plan financiar, planificare de sezon, progres, roluri, succesiune, riscuri." },
+];
+const NOTEBOOK_SUBSYSTEMS = [
+  { key: "intake", label: "Intake" },
+  { key: "lift_canal", label: "Lift & canal" },
+  { key: "shooter", label: "Shooter" },
+  { key: "sasiu", label: "Șasiu & drive" },
+  { key: "electronica", label: "Electronică" },
+  { key: "software", label: "Software" },
+  { key: "strategie", label: "Strategie" },
+  { key: "non_tehnic", label: "Non-tehnic" },
+];
+// `requires`: fields an entry of this type must have (the AI draft is validated the same way).
+const NOTEBOOK_TYPES = [
+  { key: "lucru", label: "Lucru", requires: ["work_done"] },
+  { key: "decizie", label: "Decizie", requires: ["decision", "decision_reason"] },
+  { key: "test", label: "Test", requires: ["test_method", "test_result"] },
+  { key: "problema", label: "Problemă", requires: ["work_done"] },
+  { key: "idee", label: "Idee", requires: ["work_done"] },
+  { key: "lectie", label: "Lecție", requires: ["lesson"] },
+];
+const NOTEBOOK_FIELD_LABELS = {
+  work_done: "Ce s-a făcut", decision: "Decizia", options_compared: "Variante comparate", decision_reason: "Motivul",
+  test_method: "Metoda de test", test_result: "Rezultatul", lesson: "Lecția", next_steps: "Pașii următori",
+};
+const NOTEBOOK_TEXT_MAX = 4000;
+const NOTEBOOK_TITLE_MAX = 120;
+const NOTEBOOK_FILE_MAX_SIZE = 25 * 1024 * 1024;
+const NOTEBOOK_WA_ATTACH_MINUTES = 30; // WhatsApp photos sent this long before "DA" go with the entry
+
+// FIRST "Outreach Terms and Definitions" (referenced by manual §6.1.4), as hints next to the numbers.
+const OUTREACH_DEFINITIONS = {
+  reached: "Persoane atinse = doar oamenii cu care echipa a interacționat efectiv (au vorbit cu voi, au încercat robotul, au participat la activitate). Nu se numără trecătorii, vizualizările sau urmăritorii online.",
+  recruited: "Recrutați = echipe, coach, mentori sau voluntari NOI în FIRST (nu au mai participat înainte), aduși de voi în comunitate.",
+  mentored: "Mentorat = sprijin continuu, repetat, pentru o altă echipă (nu o singură întâlnire).",
+  started: "Echipă pornită = o echipă nouă înregistrată în FIRST datorită ajutorului vostru direct.",
+};
+const OUTREACH_AUDIENCES = [
+  { key: "elevi_primar", label: "Elevi (primar)" },
+  { key: "elevi_gimnaziu", label: "Elevi (gimnaziu)" },
+  { key: "elevi_liceu", label: "Elevi (liceu)" },
+  { key: "profesori", label: "Profesori" },
+  { key: "parinti", label: "Părinți" },
+  { key: "comunitate", label: "Public larg / comunitate" },
+  { key: "industrie", label: "Firme / profesioniști STEM" },
+  { key: "autoritati", label: "Autorități / instituții" },
+  { key: "echipe_first", label: "Alte echipe FIRST" },
+];
+const OUTREACH_RECRUITED = [
+  { key: "recruited_teams", label: "Echipe noi" },
+  { key: "recruited_coaches", label: "Coach noi" },
+  { key: "recruited_mentors", label: "Mentori noi" },
+  { key: "recruited_volunteers", label: "Voluntari noi" },
+];
+
+// Sponsori (Sustain). Level by amount (RON); below the Bronze minimum there is no level.
+const SPONSOR_STATUSES = [
+  { key: "de_contactat", label: "De contactat" },
+  { key: "contactat", label: "Contactat" },
+  { key: "in_discutie", label: "În discuție" },
+  { key: "semnat", label: "Semnat" },
+  { key: "refuzat", label: "Refuzat" },
+];
+const SPONSOR_LEVELS = [
+  { key: "gold", label: "Gold", min: 5000 },
+  { key: "silver", label: "Silver", min: 1500 },
+  { key: "bronze", label: "Bronze", min: 500 },
+];
+function sponsorLevel(amount) {
+  const n = Number(amount);
+  if (amount === null || amount === undefined || amount === "" || !Number.isFinite(n)) return null;
+  const l = SPONSOR_LEVELS.find((x) => n >= x.min);
+  return l ? l.key : null;
+}
+// What the team delivers per level (null = not offered at that level).
+const SPONSOR_BENEFITS = [
+  { key: "site", label: "Menționare pe site", bronze: "nume", silver: "nume + logo", gold: "logo mare + link + descriere" },
+  { key: "robot", label: "Logo pe robot", bronze: null, silver: "mic", gold: "mare" },
+  { key: "postari", label: "Postări", bronze: "1 postare", silver: "2 postări", gold: "4 postări + story" },
+  { key: "vizita", label: "Vizită / demo", bronze: null, silver: "vizită în laborator", gold: "demo la sponsor" },
+  { key: "evenimente", label: "Evenimente", bronze: null, silver: "1 eveniment", gold: "toate evenimentele + VIP" },
+  { key: "placheta", label: "Plachetă", bronze: "diplomă", silver: "plachetă", gold: "plachetă premium + trofeu" },
+];
+function sponsorBenefits(level) {
+  if (!level) return [];
+  return SPONSOR_BENEFITS.filter((b) => b[level]).map((b) => ({ key: b.key, label: b.label, detail: b[level] }));
+}
+const SPONSOR_FOLLOWUP_TIME = "09:00"; // Europe/Bucharest, the reminder of the follow-up task
 
 // Art. 41.8: la ieșirea din echipă (status 'iesit') fișa medicală se distruge automat (rânduri + fișiere);
 // retenția zilnică acoperă membrii deja ieșiți. La reactivare nu se restaurează nimic (se încarcă o fișă nouă).
@@ -295,8 +439,132 @@ function otpMaxGlobalHour() { return Number(process.env.OTP_MAX_GLOBAL_HOUR) || 
 const TASK_TITLE_MAX = 200;
 const MAX_ACTIVE_REMINDERS_PER_MEMBER = 20;
 
+// Linkuri predate la teme: doar http(s), url-ul ajunge în href în UI.
+const SUBMISSION_LINK_MAX_LEN = 2000;
+const SUBMISSION_LINKS_MAX_PER_VERSION = 20;
+function normalizeSubmissionLink(raw) {
+  const url = String(raw == null ? "" : raw).trim();
+  if (!url) throw new DomainError("INVALID", "Scrie linkul.");
+  if (url.length > SUBMISSION_LINK_MAX_LEN) throw new DomainError("INVALID", `Linkul e prea lung (maxim ${SUBMISSION_LINK_MAX_LEN} de caractere).`);
+  let parsed;
+  try { parsed = new URL(url); } catch { throw new DomainError("INVALID", "Link invalid — începe cu http:// sau https://."); }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new DomainError("INVALID", "Link invalid — sunt acceptate doar adrese http:// sau https://.");
+  return url;
+}
+
+// ─── Program de lucru (docs/design-program-lucru.md) ───
+// Lab opening hours per weekday (1 = Monday ... 7 = Sunday, null = closed), the grid step and how far ahead
+// members may plan. Change the team's lab hours here, nowhere else.
+const LAB_SCHEDULE = {
+  slotMin: 60,
+  hours: { 1: ["14:00", "21:00"], 2: ["14:00", "21:00"], 3: ["14:00", "21:00"], 4: ["14:00", "21:00"], 5: ["14:00", "21:00"], 6: ["10:00", "18:00"], 7: ["10:00", "18:00"] },
+  weeksAhead: 8,
+  closureReasonMax: 200,
+  maxClosureDays: 62,
+};
+
+// ─── Calendar de postări (docs/design-program-lucru.md §2) ───
+const POSTS = {
+  platforms: { tiktok: "TikTok", ig_reels: "Instagram Reels", ig_post: "Instagram post / carusel", ig_story: "Instagram story", facebook: "Facebook", yt_shorts: "YouTube Shorts" },
+  statuses: { idee: "Idee", script: "Script", filmat: "Filmat", editat: "Editat", programat: "Programat", publicat: "Publicat" },
+  formats: ["Trend", "Tutorial", "Behind the scenes", "Prezentare robot", "Competiție", "Echipa", "Outreach", "Anunț", "Meme", "Q&A"],
+  metrics: ["views", "likes", "shares", "saves", "comments", "follows"],
+  checkpoints: { "48h": 48, "7d": 168 }, // hours after publishing
+  reminderHours: 24, // before planned_at, to the responsible members + the platform owner
+  titleMax: 200,
+  textMax: 5000,
+  formatMax: 60,
+  tagsMax: 200,
+  maxOwners: 10,
+  exampleTag: "exemplu",
+};
+
+// ─── Buget (docs/design-buget.md; Art. 32.3–32.4, 46) ───
+// Amounts in RON. Funds are received and paid through the partner entity (Art. 32.3), the platform only records them.
+const BUDGET = {
+  EXPENSE_CATEGORIES: [
+    { key: "piese_robot", label: "Piese robot" },
+    { key: "cnc_materiale", label: "CNC & materiale" },
+    { key: "filament_consumabile", label: "Filament & consumabile" },
+    { key: "inscrieri", label: "Înscrieri competiții" },
+    { key: "transport_cazare", label: "Transport & cazare" },
+    { key: "tricouri_branding", label: "Tricouri & branding" },
+    { key: "outreach", label: "Outreach" },
+    { key: "altele", label: "Altele" },
+  ],
+  INCOME_SOURCES: [
+    { key: "sponsor", label: "Sponsor" },
+    { key: "donatie", label: "Donație" },
+    { key: "grant", label: "Grant" },
+    { key: "scoala", label: "Școală" },
+    { key: "altele", label: "Altele" },
+  ],
+  // RON is the ledger currency; others need an exchange rate (RON for 1 unit) and are converted at save time.
+  BASE_CURRENCY: "RON",
+  CURRENCIES: ["RON", "EUR", "USD", "GBP"],
+  EXPENSE_STATUSES: [{ key: "planificata", label: "Planificată" }, { key: "platita", label: "Plătită" }],
+  REIMBURSE_STATUSES: [{ key: "de_rambursat", label: "De rambursat" }, { key: "rambursat", label: "Rambursat" }],
+  // Sponsorship levels: the single definition above (SPONSOR_LEVELS, Outreach → Sponsori).
+  SPONSOR_LEVELS,
+  MAX_AMOUNT: 10000000, // RON, sanity cap against typos
+  TEXT_MAX: 500,
+  NOTES_MAX: 2000,
+  MAX_FILE_SIZE: 25 * 1024 * 1024,
+  PARTNER: "Fundația Culturală TALNA Țara-Oașului",
+  PARTNER_ARTICLE: "Art. 32.3",
+  // Art. 46.2: who approves an expense, by value (RON). `unplanned` = no budget line for the category this season.
+  // Under 100 lei: TL alone; 100–500: TL + Co-Leader; over 500, or unplanned over 200: TL + a mentor.
+  APPROVAL: { tl_alone_below: 100, co_leader_up_to: 500, unplanned_mentor_above: 200 },
+  APPROVAL_ARTICLE: "Art. 46.2",
+};
+
+// Level of a sponsor amount as { key, label } (budget view); sponsorLevel() above gives the key only.
+function sponsorLevelInfo(ron) {
+  const key = sponsorLevel(ron);
+  const l = SPONSOR_LEVELS.find((x) => x.key === key);
+  return l ? { key: l.key, label: l.label } : null;
+}
+
+function expenseApproval(ron, { unplanned = false } = {}) {
+  const v = Number(ron) || 0;
+  const a = BUDGET.APPROVAL;
+  const label = v > a.co_leader_up_to || (unplanned && v > a.unplanned_mentor_above) ? "Team Leader + cel puțin un mentor"
+    : v >= a.tl_alone_below ? "Team Leader + Co-Leader" : "Team Leader";
+  return { label, article: BUDGET.APPROVAL_ARTICLE };
+}
+
 module.exports = {
+  PORTFOLIO_EVIDENCE_FROM,
+  portfolioEligible,
+  PORTFOLIO_AWARDS,
+  NOTEBOOK_SUBSYSTEMS,
+  NOTEBOOK_TYPES,
+  NOTEBOOK_FIELD_LABELS,
+  NOTEBOOK_TEXT_MAX,
+  NOTEBOOK_TITLE_MAX,
+  NOTEBOOK_FILE_MAX_SIZE,
+  NOTEBOOK_WA_ATTACH_MINUTES,
+  OUTREACH_DEFINITIONS,
+  OUTREACH_AUDIENCES,
+  OUTREACH_RECRUITED,
+  SPONSOR_STATUSES,
+  SPONSOR_LEVELS,
+  sponsorLevel,
+  SPONSOR_BENEFITS,
+  sponsorBenefits,
+  SPONSOR_FOLLOWUP_TIME,
+  LAB_SCHEDULE,
+  POSTS,
+  BUDGET,
+  sponsorLevelInfo,
+  expenseApproval,
+  SUBMISSION_LINK_MAX_LEN,
+  SUBMISSION_LINKS_MAX_PER_VERSION,
+  normalizeSubmissionLink,
   LAST_SEEN_RESOLUTION_MS,
+  SESSION_REFRESH_MS,
+  PUSH_ANDROID_STALE_MS,
+  PUSH_DEVICE_IDLE_MS,
   RETENTION,
   MEDICAL_DESTRUCTION,
   PASSWORD_MIN,
@@ -315,6 +583,15 @@ module.exports = {
   MAX_ACTIVE_REMINDERS_PER_MEMBER,
   RESOURCE_CATEGORIES,
   RESOURCE_MAX_FILE_SIZE,
+  PORTFOLIO_ARTICLE,
+  PORTFOLIO_MAX_CONTENT_PAGES,
+  PORTFOLIO_MAX_BYTES,
+  PORTFOLIO_WARN_BYTES,
+  PORTFOLIO_UPLOAD_MAX_BYTES,
+  PORTFOLIO_PAGE_SIZES,
+  PORTFOLIO_PAGE_SIZE_TOLERANCE_PT,
+  PORTFOLIO_MIN_FONT_PT,
+  PORTFOLIO_FONT_WARN_PT,
   DOCUMENT_SIGNERS,
   DOCUMENT_STEPS,
   documentGuidance,
@@ -348,4 +625,5 @@ module.exports = {
   ABSENCE_REASON_MAX,
   absenceReasonError,
   isMinor,
+  memberIsMinor,
 };

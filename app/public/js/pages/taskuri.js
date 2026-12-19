@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { esc, fmtDate, loadingHtml, errorHtml, emptyHtml, toast, openModal, confirmDialog, busyOnClick, todayLocal } from "../ui.js";
 import { currentUser, can } from "../app.js";
+import { icon } from "../icons.js";
 
 // Reminder time (docs/design-meniu-v2.md §2): typed and shown in Europe/Bucharest, stored as ISO UTC.
 const TZ = "Europe/Bucharest";
@@ -92,10 +93,10 @@ function taskRow(t, user, isManager) {
       <strong>${esc(t.title)}</strong>
     </div>
     <div class="list-item-meta">
-      ${t.remind_at ? `<span class="muted small task-reminder" title="${t.reminded ? "Reminder trimis" : "Reminder"}">🔔 ${esc(fmtRemind(t.remind_at))}${t.reminded ? " ✓" : ""}</span>` : ""}
+      ${t.remind_at ? `<span class="muted small task-reminder" title="${t.reminded ? "Reminder trimis" : "Reminder"}">${icon("bell")} ${esc(fmtRemind(t.remind_at))}${t.reminded ? ` ${icon("check")}` : ""}</span>` : ""}
       ${t.due_date ? `<span class="muted small">${esc(fmtDate(t.due_date))}</span>` : ""}
       ${t.assigned_name ? `<span class="badge">${esc(t.assigned_name)}</span>` : ""}
-      ${canEdit ? `<button class="btn-icon" data-edit title="Editează" aria-label="Editează taskul ${esc(t.title)}">✎</button>` : ""}
+      ${canEdit ? `<button class="btn-icon" data-edit title="Editează" aria-label="Editează taskul ${esc(t.title)}">${icon("pencil")}</button>` : ""}
       ${canDelete ? `<button class="btn-icon" data-del title="Șterge" aria-label="Șterge taskul ${esc(t.title)}">&times;</button>` : ""}
     </div>
   </div>`;

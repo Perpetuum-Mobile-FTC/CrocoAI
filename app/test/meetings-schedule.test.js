@@ -270,7 +270,7 @@ test("mp4 mime yields an .m4a final file", async () => {
   const { recording_id: rid } = meetingsSvc.startRecording(M.tl, m.id, { mime: "audio/mp4" });
   meetingsSvc.uploadChunk(M.tl, m.id, rid, 0, bin(1));
   transcribed.length = 0;
-  meetingsSvc.stopRecording(M.tl, m.id, rid);
+  await meetingsSvc.stopRecording(M.tl, m.id, rid);
   assert.match(transcribed[0].file, /\.m4a$/);
 });
 
@@ -307,7 +307,7 @@ test("resume after interruption: GET shows the unfinished recording; stop finali
   assert.throws(() => meetingsSvc.uploadChunk(M.tl, m.id, rid, 2, bin(3)), DomainError);
   // new one can start, and stop with zero chunks is invalid
   const second = meetingsSvc.startRecording(M.tl, m.id, {});
-  assert.throws(() => meetingsSvc.stopRecording(M.tl, m.id, second.recording_id), (e) => e.code === "INVALID");
+  await assert.rejects(meetingsSvc.stopRecording(M.tl, m.id, second.recording_id), (e) => e.code === "INVALID");
 });
 
 test("start is refused when the meeting already has audio unless replace:true; refused after PV approval", async () => {

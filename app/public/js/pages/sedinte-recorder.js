@@ -5,6 +5,7 @@
 import { api } from "../api.js";
 import { esc, toast, confirmDialog, busyOnClick, fmtDateTime } from "../ui.js";
 import { RecorderQueue, TIMESLICE_MS } from "../recorder-queue.js";
+import { isNative, nativeRecorder, within } from "../native.js";
 
 const BITRATE = 32000;
 const MIME_CANDIDATES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
@@ -22,6 +23,7 @@ function fmtClock(ms) {
 }
 
 const RECENT_MS = 2 * 60 * 1000;
+const RECONCILE_WAIT_MS = 3000; // the meeting page waits at most this long for the native recorder's start-up work
 
 // Browser side of one live recording: microphone, MediaRecorder, level meter, wake lock, tab-close guard
 // and the UI. Queue, retries, watchdog and the state machine live in RecorderQueue (recorder-queue.js).
@@ -170,10 +172,82 @@ class LiveRecorder {
   }
 }
 
+// Inside the mobile app the phone records natively (CrocoRecorder, 60 s segments, keeps going with the screen
+// locked); native.js uploads each segment and finalizes on „Oprește” (in the page or, on Android, in the notification).
+function renderNativeBox(box, onChange) {
+  const a = nativeRecorder.active;
+  box.innerHTML = `
+    <div class="rec-controls"><span><span class="rec-dot"></span>Se înregistrează în aplicație</span></div>
+    <p class="muted small">Segmente trimise: <strong data-native-sent>${a.sent}</strong> · înregistrarea continuă și cu ecranul blocat.</p>
+    ${a.kept ? `<p class="form-error">Înregistrarea a fost oprită pe server între timp; audio-ul de acum rămâne pe telefon. Oprește și folosește „Urcă ca înregistrare nouă”.</p>` : ""}
+    <div class="rec-controls"><button class="btn btn-small btn-danger" data-act="stop">${a.stopped ? "Reîncearcă finalizarea" : "Oprește"}</button></div>`;
+  const stoppedShown = a.stopped, keptShown = !!a.kept;
+  nativeRecorder.onChange = () => {
+    if (!box.isConnected) return;
+    const now = nativeRecorder.active;
+    if (!now) { onChange(); return; } // finalized meanwhile (e.g. „Oprește” on the Android notification)
+    if (now.stopped !== stoppedShown || !!now.kept !== keptShown) { renderNativeBox(box, onChange); return; }
+    const el = box.querySelector("[data-native-sent]");
+    if (el) el.textContent = String(now.sent);
+  };
+  busyOnClick(box.querySelector('[data-act="stop"]'), async () => {
+    try { await nativeRecorder.stop(); toast("Înregistrare trimisă, se transcrie…", "success"); onChange(); }
+    catch (e) { toast(e.message, "error"); if (nativeRecorder.active) renderNativeBox(box, onChange); else onChange(); }
+  });
+}
+
+// Audio the server refused (recording finalized / abandoned / gone meanwhile) is kept on the phone (native.js):
+// offered here as a new recording of the same meeting (not once the PV is approved), or discarded.
+function renderKept(el, meeting, n, onChange) {
+  const canUpload = meeting.status !== "approved";
+  el.innerHTML = `
+    <p class="form-error">Pe acest telefon ${n === 1 ? "a rămas un segment audio netrimis" : `au rămas ${n} segmente audio netrimise`} dintr-o înregistrare oprită între timp pe server.${canUpload ? "" : " PV-ul e aprobat, deci audio-ul nu mai poate fi urcat."}</p>
+    <div class="rec-controls">
+      ${canUpload ? `<button class="btn btn-small" data-act="upload-kept">Urcă ca înregistrare nouă</button>` : ""}
+      <button class="btn btn-small btn-ghost" data-act="discard-kept">Șterge de pe telefon</button>
+    </div>`;
+  busyOnClick(el.querySelector('[data-act="discard-kept"]'), async () => {
+    if (!(await confirmDialog("Ștergi definitiv de pe telefon audio-ul rămas? Nu mai poate fi urcat.", { danger: true }))) return;
+    try { await nativeRecorder.discardKept(meeting.id); toast("Audio-ul rămas a fost șters de pe telefon.", "success"); }
+    catch (e) { toast(e.message, "error"); }
+    onChange();
+  });
+  if (canUpload) busyOnClick(el.querySelector('[data-act="upload-kept"]'), async () => {
+    const hasAudio = ["processing", "done"].includes(meeting.audio_status);
+    if (hasAudio && !(await confirmDialog("Ședința are deja audio. Îl înlocuiești cu audio-ul rămas pe telefon?", { danger: true }))) return;
+    try { await nativeRecorder.uploadKept(meeting.id, { replace: hasAudio }); toast("Înregistrare trimisă, se transcrie…", "success"); }
+    catch (e) { toast(e.message, "error"); }
+    onChange();
+  });
+}
+
 // `onChange` re-renders the whole meeting after the audio state changed (finished / abandoned).
 export async function renderRecordingBox(box, meeting, { onChange }) {
   if (live && live.meetingId === meeting.id) { live.attach(box); return; }
+  const native = isNative();
+  if (native) {
+    // A recording that survived a reload of the page; bounded so a slow network never blocks the page. When it ends
+    // later with something to show for this meeting, the meeting is rendered again.
+    const done = nativeRecorder.reconcile().catch(() => {});
+    if (!(await within(done, RECONCILE_WAIT_MS))) {
+      done.then(async () => {
+        if (!box.isConnected) return;
+        const mine = nativeRecorder.active && nativeRecorder.active.meetingId === meeting.id;
+        if (mine || (await nativeRecorder.keptCount(meeting.id).catch(() => 0))) onChange();
+      });
+    }
+  }
+  if (native && nativeRecorder.active && nativeRecorder.active.meetingId === meeting.id) { renderNativeBox(box, onChange); return; }
   const approved = meeting.status === "approved";
+  if (native) {
+    const kept = await nativeRecorder.keptCount(meeting.id).catch(() => 0);
+    if (kept) {
+      box.innerHTML = `<div data-rec-kept></div><div data-rec-main></div>`;
+      renderKept(box.querySelector("[data-rec-kept]"), meeting, kept, onChange);
+      if (approved) return;
+      box = box.querySelector("[data-rec-main]");
+    }
+  }
   if (approved) { box.innerHTML = ""; return; }
 
   let unfinished = null;
@@ -185,23 +259,39 @@ export async function renderRecordingBox(box, meeting, { onChange }) {
   if (unfinished) {
     const lastMs = Date.parse(unfinished.last_chunk_at || unfinished.started_at);
     const recent = Number.isFinite(lastMs) && Date.now() - lastMs < RECENT_MS;
+    // A phone (app) recording uploads 1-minute segments, possibly long after a pause in coverage: always warn.
+    const phone = unfinished.mode === "segments";
+    const warn = phone || recent;
     box.innerHTML = `
       <p><strong>Înregistrare neterminată</strong> (începută ${esc(fmtDateTime(unfinished.started_at))}, ${unfinished.chunks} bucăți primite).</p>
-      ${recent ? `<p class="form-error">Pare să se înregistreze acum pe alt dispozitiv (ultima bucată a ajuns acum mai puțin de 2 minute).</p>` : ""}
+      ${phone ? `<p class="form-error">Înregistrarea e făcută din aplicația CrocoAI de pe un telefon, care poate avea încă audio netrimis. Finalizează sau renunță doar după ce telefonul a terminat de trimis.</p>`
+        : recent ? `<p class="form-error">Pare să se înregistreze acum pe alt dispozitiv (ultima bucată a ajuns acum mai puțin de 2 minute).</p>` : ""}
       <div class="rec-controls">
         <button class="btn btn-small" data-act="finalize">Finalizează înregistrarea</button>
         <button class="btn btn-small btn-ghost" data-act="abandon">Renunță</button>
       </div>`;
     busyOnClick(box.querySelector('[data-act="finalize"]'), async () => {
-      const q = recent ? "Pare că se înregistrează acum pe alt dispozitiv - finalizarea o va opri. Continui?" : "Finalizezi această înregistrare și pornești transcrierea?";
-      if (!(await confirmDialog(q, { danger: recent }))) return;
+      const q = warn ? "Pare că se înregistrează (sau încă se trimite audio) pe alt dispozitiv - finalizarea o va opri. Continui?" : "Finalizezi această înregistrare și pornești transcrierea?";
+      if (!(await confirmDialog(q, { danger: warn }))) return;
       try { await api.post(`/api/meetings/${meeting.id}/recording/${unfinished.recording_id}/stop`); toast("Înregistrare finalizată, se transcrie…", "success"); onChange(); }
       catch (e) { toast(e.message, "error"); }
     });
     busyOnClick(box.querySelector('[data-act="abandon"]'), async () => {
-      const q = recent ? "Pare că se înregistrează acum pe alt dispozitiv - renunțarea șterge tot ce s-a trimis. Continui?" : "Renunți la această înregistrare? Bucățile primite se șterg.";
+      const q = warn ? "Pare că se înregistrează (sau încă se trimite audio) pe alt dispozitiv - renunțarea șterge tot ce s-a trimis. Continui?" : "Renunți la această înregistrare? Bucățile primite se șterg.";
       if (!(await confirmDialog(q, { danger: true }))) return;
       try { await api.post(`/api/meetings/${meeting.id}/recording/${unfinished.recording_id}/abandon`); onChange(); }
+      catch (e) { toast(e.message, "error"); }
+    });
+    return;
+  }
+
+  if (native) {
+    box.innerHTML = `<button class="btn btn-small" id="rec-start">Pornește înregistrarea</button>
+      <span class="muted small">Microfonul telefonului, segmente de 1 minut trimise automat.</span>`;
+    busyOnClick(box.querySelector("#rec-start"), async () => {
+      const hasAudio = ["processing", "done"].includes(meeting.audio_status);
+      if (hasAudio && !(await confirmDialog("Ședința are deja audio. Îl înlocuiești cu o înregistrare nouă?", { danger: true }))) return;
+      try { await nativeRecorder.start(meeting.id, { replace: hasAudio }); renderNativeBox(box, onChange); }
       catch (e) { toast(e.message, "error"); }
     });
     return;

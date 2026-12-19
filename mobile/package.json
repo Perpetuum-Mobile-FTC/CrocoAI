@@ -1,0 +1,27 @@
+{
+  "name": "crocoai-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor shell for the CrocoAI iOS and Android apps (loads https://crocoai.perpetuummobile.tech)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "sync": "cap sync",
+    "build:ios": "cap sync ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build/ios build",
+    "build:android": "scripts/build-android.sh debug"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^9.1.2",
+    "@capacitor/android": "^7.6.9",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/browser": "^7.0.5",
+    "@capacitor/core": "^7.6.9",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/ios": "^7.6.9",
+    "@capacitor/push-notifications": "^7.0.7",
+    "@capawesome/capacitor-app-shortcuts": "^7.5.0",
+    "@capawesome/capacitor-badge": "^7.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.9"
+  }
+}

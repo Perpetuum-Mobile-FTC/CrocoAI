@@ -1,9 +1,8 @@
-// Assignment notifications (design-teme-grupuri.md §6): in-app + individual WhatsApp DMs through
-// the paced queue (shared LUCID number). Never to TEAM_GROUP_ID. "pending-*" / unverified phones are skipped (A3).
+// Assignment notifications (design-teme-grupuri.md §6): in-app + push, or an individual WhatsApp DM through the
+// paced queue (shared LUCID number) for members without the app (delivery.deliver). Never to TEAM_GROUP_ID.
+// "pending-*" / unverified phones are skipped (A3).
 const db = require("../db");
-const notifications = require("./notifications");
-const waQueue = require("./wa-queue");
-const { whatsappPhone } = require("./members");
+const { deliver } = require("./delivery");
 
 const { baseUrl } = require("../domain/team");
 
@@ -15,11 +14,9 @@ function fmtDue(iso) {
 function send(memberIds, title, body, link) {
   const ids = [...new Set(memberIds.map(Number).filter(Boolean))];
   if (!ids.length) return;
-  const rows = db.prepare(`SELECT id, phone, phone_verified_at FROM members WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids);
+  const rows = db.prepare(`SELECT id FROM members WHERE id IN (${ids.map(() => "?").join(",")})`).all(...ids);
   for (const m of rows) {
-    notifications.create(m.id, "assignment", title, body, link);
-    const phone = whatsappPhone(m);
-    if (phone) waQueue.enqueue(phone, `📚 ${title}: ${body}\n${baseUrl()}${link}`);
+    deliver(m.id, { type: "assignment", title, body, link, whatsappText: `📚 ${title}: ${body}\n${baseUrl()}${link}` });
   }
 }
 

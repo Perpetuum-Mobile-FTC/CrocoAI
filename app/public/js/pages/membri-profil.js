@@ -1,6 +1,9 @@
 import { api } from "../api.js";
 import { esc, fmtDate, fmtSeen, fmtPct, loadingHtml, errorHtml, emptyHtml, toast, openModal, confirmDialog, busyOnClick, linkifyArticles, showOneTimePassword } from "../ui.js";
+import { icon } from "../icons.js";
 import { currentUser, can, ROLE_NAMES } from "../app.js";
+import { isNative, nativeSettingsHtml, bindNativeSettings } from "../native.js";
+import { loadMemberBehaviors } from "./comportamente.js";
 import { STATUS_LABELS, DEPT_LABELS, DOC_STATUS_LABELS, TASK_STATUS_LABELS, fmtPhone } from "./membri-labels.js";
 
 // ─── Profil membru ───
@@ -25,12 +28,14 @@ export async function mountMembruProfil(container, id) {
         <div>
           <h1>${esc(m.name)}</h1>
           <p class="muted">${esc(ROLE_NAMES[m.role] || m.role)}${m.department ? " · " + esc(DEPT_LABELS[m.department] || m.department) : ""} · <span class="badge">${esc(STATUS_LABELS[m.status] || m.status)}</span></p>
+          ${m.nontech_role ? `<p class="muted small">Non-Tehnic: <strong>${esc(m.nontech_role.team_label)}</strong> · ${esc(m.nontech_role.primary.label)}${m.nontech_role.secondary ? ` + ${esc(m.nontech_role.secondary.label)}` : ""}${m.nontech_role.is_coordinator ? ` · ${icon("star", { cls: "icon icon-star" })} coordonator` : ""}${m.nontech_role.areas.map((a) => ` · ${esc(a.label)}`).join("")}</p>` : ""}
         </div>
       </div>
       <div class="page-header-actions">
         ${isSelf ? `<button class="btn btn-ghost" id="edit-own-btn">Editează datele mele</button>
           <button class="btn btn-ghost" id="change-pw-btn">Schimbă parola</button>` : ""}
         ${isLeader ? `<button class="btn btn-ghost" id="edit-member-btn">Editează</button>` : ""}
+        ${m.can_remove ? `<button class="btn btn-danger" id="remove-member-btn">Elimină din echipă</button>` : ""}
       </div>
     </div>
     <div class="tabs" id="profile-tabs" role="tablist">
@@ -38,14 +43,16 @@ export async function mountMembruProfil(container, id) {
       ${canSeeContacts || isLeader ? `<button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-parinti" data-tab="parinti">Părinți/tutori</button>` : ""}
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-prezenta" data-tab="prezenta">Prezență</button>
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-documente" data-tab="documente">Documente</button>
+      ${m.can_view_behaviors ? `<button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-comportamente" data-tab="comportamente">Comportamente</button>` : ""}
       ${m.warnings !== undefined ? `<button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-avertismente" data-tab="avertismente">Avertismente</button>` : ""}
       <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-taskuri" data-tab="taskuri">Taskuri</button>
       ${canOnboarding || isSelf ? `<button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-integrare" data-tab="integrare">Integrare</button>` : ""}
     </div>
-    <div id="tab-info" class="tab-pane">${renderInfo(m, canSeeContacts, isLeader)}</div>
+    <div id="tab-info" class="tab-pane">${renderInfo(m, canSeeContacts, isLeader)}${isSelf && isNative() ? nativeSettingsHtml() : ""}</div>
     <div id="tab-parinti" class="tab-pane hidden"></div>
     <div id="tab-prezenta" class="tab-pane hidden"></div>
     <div id="tab-documente" class="tab-pane hidden"></div>
+    <div id="tab-comportamente" class="tab-pane hidden"></div>
     <div id="tab-avertismente" class="tab-pane hidden"></div>
     <div id="tab-taskuri" class="tab-pane hidden">${renderTasks(m.tasks)}</div>
     <div id="tab-integrare" class="tab-pane hidden"></div>
@@ -62,18 +69,28 @@ export async function mountMembruProfil(container, id) {
         if (btn.dataset.tab === "parinti") loadGuardians(pane, id, isLeader || isSelf);
         if (btn.dataset.tab === "prezenta") loadMemberAttendance(pane, id);
         if (btn.dataset.tab === "documente") loadMemberDocuments(pane, id, can("documents.review"));
+        if (btn.dataset.tab === "comportamente") loadMemberBehaviors(pane, m);
         if (btn.dataset.tab === "avertismente") loadWarnings(pane, id, can("warnings.record"));
         if (btn.dataset.tab === "integrare") loadOnboarding(pane, id, canOnboarding);
       }
     });
   });
 
+  // /membri/:id?tab=comportamente (notification, Acasă): open that tab.
+  const wanted = new URLSearchParams(location.search).get("tab");
+  const wantedBtn = wanted && [...wrap.querySelectorAll(".tab-btn")].find((b) => b.dataset.tab === wanted);
+  if (wantedBtn) { wantedBtn.click(); wantedBtn.scrollIntoView({ block: "nearest", inline: "center" }); }
+
+  if (isSelf && isNative()) bindNativeSettings(wrap.querySelector(".native-settings"));
   if (isSelf) {
     document.getElementById("edit-own-btn").addEventListener("click", () => openEditOwnModal(m, () => mountMembruProfil(container, id)));
     document.getElementById("change-pw-btn").addEventListener("click", () => openChangePasswordModal(m));
   }
   if (isLeader) {
     document.getElementById("edit-member-btn").addEventListener("click", () => openEditMemberModal(m, () => mountMembruProfil(container, id)));
+  }
+  if (m.can_remove) {
+    document.getElementById("remove-member-btn").addEventListener("click", () => openRemoveMemberModal(m, () => mountMembruProfil(container, id)));
   }
 }
 
@@ -380,6 +397,34 @@ async function loadOnboarding(pane, id, isLeader) {
   } catch (e) {
     pane.innerHTML = e.status === 404 ? emptyHtml("Niciun proces de integrare pentru acest membru.") : errorHtml(e);
   }
+}
+
+// Remove from the team (policy members.remove): status 'iesit' + out of the team's WhatsApp groups.
+function openRemoveMemberModal(m, onDone) {
+  const modal = openModal(`
+    <h3>Elimină din echipă</h3>
+    <p><strong>${esc(m.name)}</strong> nu se va mai putea conecta la CrocoAI și va fi scos din toate grupurile de WhatsApp
+      ale echipei. Fișa medicală se șterge (Art. 41.8). Poate fi readus mai târziu din Editează → status, dar fișa nu revine.</p>
+    <div class="form">
+      <input class="input" id="rm-reason" maxlength="500" aria-label="Motiv (opțional)" placeholder="Motiv (opțional)">
+      <div class="modal-actions-row">
+        <button class="btn btn-danger" id="rm-confirm">Elimină</button>
+        <button class="btn btn-ghost" id="rm-cancel">Renunță</button>
+      </div>
+      <div class="form-error" id="rm-error" role="alert"></div>
+    </div>`);
+  modal.el.querySelector("#rm-cancel").addEventListener("click", () => modal.close());
+  busyOnClick(modal.el.querySelector("#rm-confirm"), async () => {
+    const errEl = modal.el.querySelector("#rm-error");
+    errEl.textContent = "";
+    try {
+      const r = await api.post(`/api/members/${m.id}/remove`, { reason: modal.el.querySelector("#rm-reason").value.trim() || undefined });
+      const failed = r.whatsapp.filter((w) => !w.ok);
+      toast(failed.length ? `${m.name} a fost eliminat. Nu l-am putut scoate din: ${failed.map((w) => w.group).join(", ")}.` : `${m.name} a fost eliminat din echipă și din grupuri.`, failed.length ? "info" : "success");
+      modal.close();
+      onDone();
+    } catch (e) { errEl.textContent = e.message; }
+  });
 }
 
 function openEditMemberModal(m, onSaved) {

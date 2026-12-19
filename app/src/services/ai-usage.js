@@ -1,5 +1,6 @@
 // ai_usage: write path used by ai/agent.js after every model call, read path for LEADERS.
 const db = require("../db");
+const { deliver } = require("./delivery");
 const { assertCan } = require("../domain/policy");
 const { bucharestDayStartIso } = require("../domain/time");
 const aiPolicy = require("../domain/ai-policy");
@@ -42,22 +43,17 @@ function costToday(now = new Date()) {
 }
 
 // Scheduler (every tick): today's cost above AI_DAILY_COST_ALERT_USD -> tell the active Team Leader(s)
-// once per Bucharest day (in-app + WhatsApp to a verified phone). Dedup = an 'ai_cost' notification
+// once per Bucharest day (in-app + push, or WhatsApp to a verified phone - delivery.deliver). Dedup = an 'ai_cost' notification
 // already created today.
 async function checkDailyCost(now = new Date()) {
   const cost = costToday(now);
   const limit = aiPolicy.dailyCostAlertUsd();
   if (cost <= limit) return false;
   if (db.prepare("SELECT 1 FROM notifications WHERE type = 'ai_cost' AND created_at >= ?").get(bucharestDayStartIso(now.getTime()))) return false;
-  const { whatsappPhone } = require("./members");
-  const notifications = require("./notifications");
-  const waGateway = require("./wa-gateway");
   const title = "Cost AI ridicat azi";
   const body = `Consumul AI de azi a ajuns la $${cost.toFixed(2)} (pragul e $${limit.toFixed(2)}). Detalii: Admin → Consum AI.`;
   for (const m of require("./audience").activeTeamLeaders()) {
-    notifications.create(m.id, "ai_cost", title, body, "/admin");
-    const phone = whatsappPhone(m);
-    if (phone) await waGateway.sendWhatsApp(phone, `⚠️ ${title}: ${body}`);
+    await deliver(m.id, { type: "ai_cost", title, body, link: "/admin", whatsappText: `⚠️ ${title}: ${body}`, waVia: "direct" });
   }
   return true;
 }

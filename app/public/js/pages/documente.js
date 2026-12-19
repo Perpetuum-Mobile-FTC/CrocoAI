@@ -111,16 +111,16 @@ async function loadMatrix(pane) {
   try {
     const matrix = await api.get("/api/documents/matrix");
     if (!matrix.length) { pane.innerHTML = emptyHtml("Niciun membru."); return; }
-    const docKeys = matrix[0].documents.map((d) => d.key);
-    const docTitles = matrix[0].documents.map((d) => d.title);
+    // Minors and adults have different forms: the columns are the union, with "—" where a form doesn't apply.
+    const columns = [...new Map(matrix.flatMap((row) => row.documents).map((d) => [d.key, d.title]))];
     pane.innerHTML = `
       <div class="filters"><label class="filter-btn checkbox-row"><input type="checkbox" id="only-missing"> doar lipsă</label></div>
       <div class="table-scroll"><table class="data-table matrix-table">
-        <thead><tr><th>Membru</th>${docTitles.map((t) => `<th title="${esc(t)}">${esc(shorten(t))}</th>`).join("")}</tr></thead>
+        <thead><tr><th>Membru</th>${columns.map(([, t]) => `<th title="${esc(t)}">${esc(shorten(t))}</th>`).join("")}</tr></thead>
         <tbody>
           ${matrix.map((row) => `<tr data-member-row data-has-missing="${row.documents.some((d) => d.status === "lipsa") ? 1 : 0}">
             <td><a href="/membri/${row.member_id}" data-link>${esc(row.name)}</a></td>
-            ${row.documents.map((d) => `<td><button class="matrix-cell ${STATUS_CLASS[d.status]}"
+            ${columns.map(([key]) => row.documents.find((d) => d.key === key)).map((d) => !d ? `<td class="muted" title="Nu se aplică">—</td>` : `<td><button class="matrix-cell ${STATUS_CLASS[d.status]}"
                 data-member-id="${row.member_id}" data-key="${d.key}" data-status="${d.status}"
                 data-title="${esc(d.title)}" data-document-id="${d.document_id || ""}"
                 data-uploaded-at="${d.uploaded_at || ""}" data-review-note="${esc(d.review_note || "")}" data-can-open="${d.can_open ? 1 : 0}" data-electronic="${d.electronic ? 1 : 0}"
@@ -141,7 +141,11 @@ async function loadMatrix(pane) {
     });
   } catch (e) { pane.innerHTML = errorHtml(e); }
 }
-function shorten(title) { return title.length > 18 ? title.slice(0, 16) + "…" : title; }
+// The age suffix stays visible, otherwise the minor and adult versions get the same header.
+function shorten(title) {
+  const [, name, age = ""] = title.match(/^(.*?)( \((?:minori|majori)\))?$/);
+  return (name.length > 18 ? name.slice(0, 16) + "…" : name) + age;
+}
 
 function openReviewModal(btn, onDone) {
   const { status, title, documentId, uploadedAt, reviewNote } = {

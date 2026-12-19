@@ -82,3 +82,25 @@ test("targets, list scopes, to-do toggle, close, delete-with-submissions refused
   assert.equal((await (await json(C.ht, "POST", `/api/assignments/${created.id}/close`)).json()).status, "inchisa");
   assert.equal((await json(C.a, "GET", "/api/assignments?scope=all")).status, 403);
 });
+
+test("links over HTTP: add, reject javascript:, delete, submit with only a link, 403 for others", async () => {
+  const a = await createWithMaterial();
+  const sub = a.submissions.find((s) => s.member_id === M.a.id);
+  const bad = await json(C.a, "POST", `/api/submissions/${sub.id}/links`, { url: "javascript:alert(1)" });
+  assert.equal(bad.status, 400);
+  assert.equal((await json(C.b, "POST", `/api/submissions/${sub.id}/links`, { url: "https://x.com/" })).status, 403);
+  const r1 = await json(C.a, "POST", `/api/submissions/${sub.id}/links`, { url: "https://x.com/1" });
+  assert.equal(r1.status, 200);
+  const r2 = await (await json(C.a, "POST", `/api/submissions/${sub.id}/links`, { url: "https://x.com/2" })).json();
+  assert.equal(r2.links.length, 2);
+  assert.equal((await json(C.a, "POST", `/api/submissions/${sub.id}/links`, { url: "https://x.com/2" })).status, 400);
+  assert.equal((await json(C.b, "DELETE", `/api/submissions/${sub.id}/links/${r2.links[0].id}`)).status, 403);
+  const del = await json(C.a, "DELETE", `/api/submissions/${sub.id}/links/${r2.links[0].id}`);
+  assert.equal(del.status, 200);
+  assert.equal((await del.json()).links.length, 1);
+  const done = await json(C.a, "POST", `/api/submissions/${sub.id}/submit`);
+  assert.equal(done.status, 200);
+  const sd = await done.json();
+  assert.equal(sd.status, "predat");
+  assert.equal(sd.links[0].url, "https://x.com/2");
+});

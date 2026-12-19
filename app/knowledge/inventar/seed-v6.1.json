@@ -1,0 +1,2128 @@
+{
+ "robot": "v6.1",
+ "sources": [
+  "CAD: Robot FTC 2026 Perpetuum (v6.1, shooter fix) (project.json, 256 plasări) + parts/*/meta.json",
+  "Stoc: factura PLEX Robotics PLEX-20260384 din 13.02.2026 (robot-ftc-2026/memory/inventar-sezon-trecut.md)"
+ ],
+ "items": [
+  {
+   "key": "am-stealth-4",
+   "sku": "am-2647",
+   "name": "AndyMark Stealth/Sushi Wheel 4 in, 1/2 in hex, 35A",
+   "vendor": "AndyMark",
+   "category": "roti",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Luca le are deja (2 buc.)"
+  },
+  {
+   "key": "am-volant-4",
+   "sku": "am-4019",
+   "name": "AndyMark Flywheel for 4 in Stealth Wheel (3.3 in, 0.8 lb)",
+   "vendor": "AndyMark",
+   "category": "roti",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 24,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "cnc-placa-deflector",
+   "sku": null,
+   "name": "Placa de sus (deflector fix)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm"
+  },
+  {
+   "key": "cnc-placa-exterioara",
+   "sku": null,
+   "name": "Placă exterioară",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm"
+  },
+  {
+   "key": "cnc-placa-jos",
+   "sku": null,
+   "name": "Placă de jos",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm"
+  },
+  {
+   "key": "cnc-placa-laterala",
+   "sku": null,
+   "name": "Placă laterală",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm"
+  },
+  {
+   "key": "cnc-placa-sus",
+   "sku": null,
+   "name": "Deck v5",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm"
+  },
+  {
+   "key": "cnc-shooter-motor",
+   "sku": null,
+   "name": "Placa motor shooter",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm"
+  },
+  {
+   "key": "cnc-shooter-placa",
+   "sku": null,
+   "name": "Placa modul shooter",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm"
+  },
+  {
+   "key": "cnc-suport-motor",
+   "sku": null,
+   "name": "Placa CNC motor drive vertical (bevel 2:1)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm, piesa 2D; pe 4 distantiere goBILDA 60 + 6 mm din placa de jos"
+  },
+  {
+   "key": "cnc-traversa",
+   "sku": null,
+   "name": "Traversă",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "cnc",
+   "material": "aluminiu",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Al 6061 5 mm"
+  },
+  {
+   "key": "curea-gt2-intake",
+   "sku": "2GT-174-6",
+   "name": "Curea GT2 6 mm, 174 mm (ax spate -> ax fata)",
+   "vendor": "generic",
+   "category": "curele",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "curea-gt2-intake-motor",
+   "sku": "2GT-144-6",
+   "name": "Curea GT2 6 mm, 144 mm (motor intake -> ax spate)",
+   "vendor": "generic",
+   "category": "curele",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "curea-gt2-lift-curba",
+   "sku": "3423-0006-0312",
+   "name": "Curea GT2 6 mm, 312 mm (rola sus -> ax intermediar)",
+   "vendor": "goBILDA",
+   "category": "curele",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "6 mm lat, pas 2 mm, 156 dinti"
+  },
+  {
+   "key": "curea-gt2-lift-motor",
+   "sku": "GT2-140-6",
+   "name": "Curea GT2 6 mm, 140 mm (motor lift -> rola sus)",
+   "vendor": "generic",
+   "category": "curele",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "6 mm lat, pas 2 mm, 70 dinti"
+  },
+  {
+   "key": "curea-rotunda-canal",
+   "sku": "3405-0005-0414",
+   "name": "3405 Series Round Belt 5 mm, 414 mm",
+   "vendor": "goBILDA",
+   "category": "curele",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 3.29,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-ax-rex-104",
+   "sku": null,
+   "name": "Ax 8mm REX taiat la 108 mm (din bara de 312)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "din_stoc",
+   "material": "otel",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "DIN INVENTAR: se taie din axul de 312 mm"
+  },
+  {
+   "key": "gb-ax-rex-116",
+   "sku": null,
+   "name": "Ax 8mm REX, 116 mm (taiat din 312)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "din_stoc",
+   "material": "otel",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "DIN INVENTAR: taiat din 312 mm"
+  },
+  {
+   "key": "gb-ax-rex-432",
+   "sku": "2106-4008-4320",
+   "name": "8mm REX Shaft cu E-Clip, 432 mm",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 13.49,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-ax-rex-52",
+   "sku": null,
+   "name": "Ax 8mm REX, 52 mm",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": "otel",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "DIN INVENTAR"
+  },
+  {
+   "key": "gb-ax-rex-72",
+   "sku": null,
+   "name": "2106 Series 8mm REX Shaft cu E-Clip, 72 mm",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": "otel",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "DIN INVENTAR (4 buc); model simplificat"
+  },
+  {
+   "key": "gb-ax-rex-83",
+   "sku": null,
+   "name": "Ax roata 8mm REX, 83 mm (168 mm taiat in doua)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "din_stoc",
+   "material": "otel",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "DIN INVENTAR: 2 x 168 mm taiate in doua"
+  },
+  {
+   "key": "gb-axon-max",
+   "sku": "2004-0025-0002",
+   "name": "Axon MAX Servo MK2",
+   "vendor": "goBILDA",
+   "category": "motoare",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 99.99,
+   "currency": "USD",
+   "notes": "Luca are Axon Mk1; STEP oficial exista doar pt MAX MK2 (goBILDA) - aceeasi carcasa standard, de verificat pe servo"
+  },
+  {
+   "key": "gb-baterie",
+   "sku": "3100-0012-0020",
+   "name": "12V NiMH Nested Battery (3000mAh, MH-FC XT30 Connector)",
+   "vendor": "goBILDA",
+   "category": "electronica",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 64.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-bevel-2-1",
+   "sku": "3204-0002-0002",
+   "name": "2:1 Ratio Bevel Gear Set (8mm REX® Bore Pinion Gear)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 31.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-bloc-1-1",
+   "sku": "1203-0001-0001",
+   "name": "1203 Series Block Mount (1-1) - 4 Pack",
+   "vendor": "goBILDA",
+   "category": "structura",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 4,
+   "price": 5.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-bloc-1-2",
+   "sku": "1205-0001-0002",
+   "name": "1205 Series Dual Block Mount (1-2) - 2 Pack",
+   "vendor": "goBILDA",
+   "category": "structura",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 2,
+   "price": 5.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-distantier-06",
+   "sku": "1501-0006-0060",
+   "name": "1501 Series M4 x 0.7mm Standoff (6mm OD, 6mm Length) - 4 Pack",
+   "vendor": "goBILDA",
+   "category": "structura",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 4,
+   "price": 2.49,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-distantier-20",
+   "sku": "1501-0006-0200",
+   "name": "1501 Series M4 x 0.7mm Standoff (6mm OD, 20mm Length) - 4 Pack",
+   "vendor": "goBILDA",
+   "category": "structura",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 4,
+   "price": 3.49,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-distantier-32",
+   "sku": "1501-0006-0320",
+   "name": "1501 Series M4 x 0.7mm Standoff (6mm OD, 32mm Length) - 4 Pack",
+   "vendor": "goBILDA",
+   "category": "structura",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 4,
+   "price": 4.29,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-distantier-44",
+   "sku": "1501-0006-0440",
+   "name": "1501 Series M4 x 0.7mm Standoff (6mm OD, 44mm Length) - 4 Pack",
+   "vendor": "goBILDA",
+   "category": "structura",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 4,
+   "price": 5.09,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-distantier-60",
+   "sku": "1501-0006-0600",
+   "name": "1501 Series M4 x 0.7mm Standoff (6mm OD, 60mm Length) - 4 Pack",
+   "vendor": "goBILDA",
+   "category": "structura",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 4,
+   "price": 6.09,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-distantier-rex-88",
+   "sku": "1516-4008-0880",
+   "name": "1516 Series 8mm REX Standoff (M4 x 0.7mm Threads, 88mm Length) - 4 Pack",
+   "vendor": "goBILDA",
+   "category": "structura",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 4,
+   "price": 8.69,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-floodgate",
+   "sku": "3103-0005-0001",
+   "name": "Floodgate Power Switch (XT30, Current Sensing)",
+   "vendor": "goBILDA",
+   "category": "electronica",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 34.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-fulie-gt2-20",
+   "sku": "3422-4008-0020",
+   "name": "2mm Pitch GT2 Pinion Timing Pulley (8mm REX® Bore, 20 Tooth)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 7.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-fulie-gt2-30",
+   "sku": "3422-4008-0030",
+   "name": "2mm Pitch GT2 Pinion Timing Pulley (8mm REX® Bore, 30 Tooth)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 8.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-gecko-48",
+   "sku": "3613-4008-0048",
+   "name": "GripForce Gecko™ Wheel (8mm REX® Bore, 48mm Diameter, 30A Durometer)",
+   "vendor": "goBILDA",
+   "category": "roti",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 7.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-hyper-hub",
+   "sku": "1310-0016-4008",
+   "name": "1310 Series Hyper Hub (8mm REX® Bore)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 7.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-led-rgb",
+   "sku": "3118-0808-0002",
+   "name": "RGB Indicator Light (PWM Controlled)",
+   "vendor": "goBILDA",
+   "category": "electronica",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 24.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-mecanum-104",
+   "sku": "3625-0202-0104",
+   "name": "GripForce™ Mecanum Wheel Set (Ø104mm, 40A Durometer Rollers)",
+   "vendor": "goBILDA",
+   "category": "roti",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 4,
+   "price": 189.99,
+   "currency": "USD",
+   "notes": "Set de 4 roți = 189.99 USD (BOM-ul numără roțile)."
+  },
+  {
+   "key": "gb-motor-1150",
+   "sku": "5203-2402-0005",
+   "name": "5203 Series Yellow Jacket Planetary Gear Motor (5.2:1 Ratio, 24mm Length 8mm REX® Shaft, 1150 RPM, 3.3 - 5V Encoder)",
+   "vendor": "goBILDA",
+   "category": "motoare",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 54.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-motor-1620",
+   "sku": "5203-2402-0003",
+   "name": "5203 Series Yellow Jacket Planetary Gear Motor (3.7:1 Ratio, 24mm Length 8mm REX® Shaft, 1620 RPM, 3.3 - 5V Encoder)",
+   "vendor": "goBILDA",
+   "category": "motoare",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 54.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-motor-6000",
+   "sku": "5203-2402-0001",
+   "name": "5203 Series Yellow Jacket Motor (1:1 Ratio, 24mm Length 8mm REX® Shaft, 6000 RPM, 3.3 - 5V Encoder)",
+   "vendor": "goBILDA",
+   "category": "motoare",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 54.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-odometrie-swingarm",
+   "sku": "3110-0001-0001",
+   "name": "Swingarm Odometry Pod (8mm REX)",
+   "vendor": "goBILDA",
+   "category": "senzori",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 99.99,
+   "currency": "USD",
+   "notes": "Pod individual. Pachetul 3203-3110-0001 (2 pod-uri + Pinpoint, 279.99) aduce un Pinpoint de care nu e nevoie."
+  },
+  {
+   "key": "gb-pdb-xt30",
+   "sku": "3108-2833-0802",
+   "name": "XT30 Power Distribution Board (XT30 Input, 8 x XT30 Outputs)",
+   "vendor": "goBILDA",
+   "category": "electronica",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 17.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-pinion-08-20",
+   "sku": "2303-4008-0020",
+   "name": "2303 Series Steel, MOD 0.8 Pinion Gear (8mm REX® Bore, 20 Tooth)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 10.59,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-pinion-08-30",
+   "sku": "2303-4008-0030",
+   "name": "2303 Series Steel, MOD 0.8 Pinion Gear (8mm REX™ Bore, 30 Tooth)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 11.79,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-pinion-08-40",
+   "sku": "2303-4008-0040",
+   "name": "2303 Series Steel, MOD 0.8 Pinion Gear (8mm REX® Bore, 40 Tooth)",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 12.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-pinpoint-v2",
+   "sku": "3110-0002-0002",
+   "name": "Pinpoint V2 Odometry Computer (IMU Sensor Fusion for 2 Wheel Odometry)",
+   "vendor": "goBILDA",
+   "category": "senzori",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 79.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-rulment-8rex",
+   "sku": "1611-0514-4008",
+   "name": "1611 Series Flanged Ball Bearing (8mm REX® ID x 14mm OD, 5mm Thickness) - 2 Pack",
+   "vendor": "goBILDA",
+   "category": "transmisie",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 2,
+   "price": 5.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "gb-servo-injector",
+   "sku": "3125-0001-0001",
+   "name": "6V Servo Power Injector (6 Channel, 8-15V Input)",
+   "vendor": "goBILDA",
+   "category": "electronica",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 69.99,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-aparatoare-pinioane",
+   "sku": null,
+   "name": "Aparatoare pinioane shooter",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-aparatoare-volant",
+   "sku": null,
+   "name": "Aparatoare volanta",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-bucsa-hex-31",
+   "sku": null,
+   "name": "Bucsa REX 8 -> hex 1/2 in, 31 mm",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PLA-CF",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-deflector",
+   "sku": null,
+   "name": "Deflector fix",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-deflector-suport",
+   "sku": null,
+   "name": "Suport deflector fix (stanga)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-deflector-suport-dr",
+   "sku": null,
+   "name": "Suport deflector fix (dreapta)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-fulie-banda",
+   "sku": null,
+   "name": "Fulie curea rotunda (ax spate intake)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-fulie-banda-libera",
+   "sku": null,
+   "name": "Fulie curea rotunda (libera, axul liftului)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-fulie-gt2-20",
+   "sku": null,
+   "name": "Fulie GT2 20T printata",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PLA-CF",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "4 pereti, umplere 100%"
+  },
+  {
+   "key": "p-fulie-gt2-30",
+   "sku": null,
+   "name": "Fulie GT2 30T printata",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PLA-CF",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "4 pereti, umplere 100%"
+  },
+  {
+   "key": "p-fulie-gt2-32",
+   "sku": null,
+   "name": "Fulie GT2 32T printata",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PLA-CF",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "4 pereti, umplere 100%"
+  },
+  {
+   "key": "p-gate-brat",
+   "sku": null,
+   "name": "Brat opritor",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-gate-suport",
+   "sku": null,
+   "name": "Suport servo opritor",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-ghidaj-fata",
+   "sku": null,
+   "name": "Ghidaj bila fata",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-ghidaj-spate",
+   "sku": null,
+   "name": "Ghidaj bila spate",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-intake-elice",
+   "sku": null,
+   "name": "Palete elicoidale intake (stanga)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "TPU",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-intake-elice-dr",
+   "sku": null,
+   "name": "Palete elicoidale intake (dreapta)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "TPU",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-intake-lat",
+   "sku": null,
+   "name": "Rampa intake (stanga)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "banda lucioasa / UHMW pe fata de sus si pe perete"
+  },
+  {
+   "key": "p-intake-lat-dr",
+   "sku": null,
+   "name": "Rampa intake (dreapta)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "banda lucioasa / UHMW pe fata de sus si pe perete"
+  },
+  {
+   "key": "p-intake-motor-suport",
+   "sku": null,
+   "name": "Suport motor intake",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-lift-curba",
+   "sku": null,
+   "name": "Suport curba lift (stanga)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-lift-curba-dr",
+   "sku": null,
+   "name": "Suport curba lift (dreapta)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-lift-motor",
+   "sku": null,
+   "name": "Suport motor lift",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-lift-suport",
+   "sku": null,
+   "name": "Suport role lift",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-lift-suport-dr",
+   "sku": null,
+   "name": "Suport role lift (dreapta)",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-lift-tub",
+   "sku": null,
+   "name": "Tub lift cu fund curb v5",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-magazie",
+   "sku": null,
+   "name": "Magazie bile",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-placuta-numar",
+   "sku": null,
+   "name": "Placuta numar echipa 17870",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PLA",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-pod-x-suport",
+   "sku": null,
+   "name": "Suporti pod odometrie X",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-pod-y-suport",
+   "sku": null,
+   "name": "Suporti pod odometrie Y",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "p-suport-baterie",
+   "sku": null,
+   "name": "Suport baterie schimb rapid v5",
+   "vendor": null,
+   "category": "fabricate",
+   "source": "printat",
+   "material": "PETG",
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "rev-color-v3",
+   "sku": "REV-31-1557",
+   "name": "REV Color Sensor V3",
+   "vendor": "REV Robotics",
+   "category": "senzori",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 20.75,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "rev-control-hub",
+   "sku": "REV-31-1595",
+   "name": "REV Control Hub",
+   "vendor": "REV Robotics",
+   "category": "electronica",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 375,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "key": "rev-expansion-hub",
+   "sku": "REV-31-1153",
+   "name": "REV Expansion Hub",
+   "vendor": "REV Robotics",
+   "category": "electronica",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": 275,
+   "currency": "USD",
+   "notes": null
+  },
+  {
+   "sku": "2315-4008-0030",
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-miter-30",
+   "name": "Miter Gear MOD 1 (8mm REX, 30T)",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-servo-gear-20",
+   "name": "Pinion MOD 0.8 pentru servo (25T spline), 20T",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-servo-gear-30",
+   "name": "Pinion MOD 0.8 pentru servo (25T spline), 30T",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-servo-gear-40",
+   "name": "Pinion MOD 0.8 pentru servo (25T spline), 40T",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-hub-gear-48",
+   "name": "Roată dințată MOD 0.8 48T cu hub (14 mm)",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "Din el se taie axele de 108 și 116 mm.",
+   "key": "inv-ax-rex-312",
+   "name": "Ax 8mm REX cu e-clip, 312 mm",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-ax-rex-240",
+   "name": "Ax 8mm REX cu e-clip, 240 mm",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": "2 bucăți se taie în două pentru axele roților (83 mm).",
+   "key": "inv-ax-rex-168",
+   "name": "Ax 8mm REX cu e-clip, 168 mm",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-ax-al-26",
+   "name": "Ax aluminiu 26 mm",
+   "category": "transmisie"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 8,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-intake-roller-16",
+   "name": "Roată intake 16 mm, 30A (pachet de 8)",
+   "category": "roti"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-omni-32",
+   "name": "Roată omni 32 mm",
+   "category": "roti"
+  },
+  {
+   "sku": "am-4716",
+   "vendor": "AndyMark",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-stealth-3",
+   "name": "AndyMark Stealth Wheel 3 in, 35A",
+   "category": "roti"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-distantier-03",
+   "name": "Distanțier M4 6 mm OD, 3 mm",
+   "category": "structura"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-distantier-40",
+   "name": "Distanțier M4 6 mm OD, 40 mm",
+   "category": "structura"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-distantier-42",
+   "name": "Distanțier M4 6 mm OD, 42 mm",
+   "category": "structura"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-distantier-rex-16",
+   "name": "Distanțier 8mm REX, 16 mm",
+   "category": "structura"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-distantier-rex-43",
+   "name": "Distanțier 8mm REX, 43 mm",
+   "category": "structura"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-distantier-otel-95",
+   "name": "Distanțier oțel hex M4, 95 mm",
+   "category": "structura"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-gusset-2-1",
+   "name": "Gusseted Angle (2-1)",
+   "category": "structura"
+  },
+  {
+   "sku": null,
+   "vendor": "goBILDA",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-quad-block-43-2",
+   "name": "Quad Block Pattern Mount (43-2)",
+   "category": "structura"
+  },
+  {
+   "sku": null,
+   "vendor": "REV Robotics",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-blinkin",
+   "name": "REV Blinkin LED Driver",
+   "category": "electronica"
+  },
+  {
+   "sku": null,
+   "vendor": "generic",
+   "source": "cumparat",
+   "material": null,
+   "pack_size": 1,
+   "price": null,
+   "currency": "USD",
+   "notes": null,
+   "key": "inv-led-strip",
+   "name": "Bandă LED 12 V, 5 m",
+   "category": "electronica"
+  }
+ ],
+ "bom": [
+  {
+   "item": "am-stealth-4",
+   "quantity": 2
+  },
+  {
+   "item": "am-volant-4",
+   "quantity": 2
+  },
+  {
+   "item": "cnc-placa-deflector",
+   "quantity": 1
+  },
+  {
+   "item": "cnc-placa-exterioara",
+   "quantity": 2
+  },
+  {
+   "item": "cnc-placa-jos",
+   "quantity": 1
+  },
+  {
+   "item": "cnc-placa-laterala",
+   "quantity": 2
+  },
+  {
+   "item": "cnc-placa-sus",
+   "quantity": 1
+  },
+  {
+   "item": "cnc-shooter-motor",
+   "quantity": 2
+  },
+  {
+   "item": "cnc-shooter-placa",
+   "quantity": 4
+  },
+  {
+   "item": "cnc-suport-motor",
+   "quantity": 4
+  },
+  {
+   "item": "cnc-traversa",
+   "quantity": 2
+  },
+  {
+   "item": "curea-gt2-intake",
+   "quantity": 1
+  },
+  {
+   "item": "curea-gt2-intake-motor",
+   "quantity": 1
+  },
+  {
+   "item": "curea-gt2-lift-curba",
+   "quantity": 1
+  },
+  {
+   "item": "curea-gt2-lift-motor",
+   "quantity": 1
+  },
+  {
+   "item": "curea-rotunda-canal",
+   "quantity": 2
+  },
+  {
+   "item": "gb-ax-rex-104",
+   "quantity": 1
+  },
+  {
+   "item": "gb-ax-rex-116",
+   "quantity": 1
+  },
+  {
+   "item": "gb-ax-rex-432",
+   "quantity": 2
+  },
+  {
+   "item": "gb-ax-rex-52",
+   "quantity": 1
+  },
+  {
+   "item": "gb-ax-rex-72",
+   "quantity": 2
+  },
+  {
+   "item": "gb-ax-rex-83",
+   "quantity": 4
+  },
+  {
+   "item": "gb-axon-max",
+   "quantity": 1
+  },
+  {
+   "item": "gb-baterie",
+   "quantity": 1
+  },
+  {
+   "item": "gb-bevel-2-1",
+   "quantity": 4
+  },
+  {
+   "item": "gb-bloc-1-1",
+   "quantity": 16
+  },
+  {
+   "item": "gb-bloc-1-2",
+   "quantity": 16
+  },
+  {
+   "item": "gb-distantier-06",
+   "quantity": 16
+  },
+  {
+   "item": "gb-distantier-20",
+   "quantity": 8
+  },
+  {
+   "item": "gb-distantier-32",
+   "quantity": 6
+  },
+  {
+   "item": "gb-distantier-44",
+   "quantity": 20
+  },
+  {
+   "item": "gb-distantier-60",
+   "quantity": 16
+  },
+  {
+   "item": "gb-distantier-rex-88",
+   "quantity": 4
+  },
+  {
+   "item": "gb-floodgate",
+   "quantity": 1
+  },
+  {
+   "item": "gb-fulie-gt2-20",
+   "quantity": 3
+  },
+  {
+   "item": "gb-gecko-48",
+   "quantity": 4
+  },
+  {
+   "item": "gb-hyper-hub",
+   "quantity": 8
+  },
+  {
+   "item": "gb-led-rgb",
+   "quantity": 1
+  },
+  {
+   "item": "gb-mecanum-104",
+   "quantity": 4
+  },
+  {
+   "item": "gb-motor-1150",
+   "quantity": 4
+  },
+  {
+   "item": "gb-motor-1620",
+   "quantity": 2
+  },
+  {
+   "item": "gb-motor-6000",
+   "quantity": 2
+  },
+  {
+   "item": "gb-odometrie-swingarm",
+   "quantity": 2
+  },
+  {
+   "item": "gb-pdb-xt30",
+   "quantity": 1
+  },
+  {
+   "item": "gb-pinion-08-20",
+   "quantity": 2
+  },
+  {
+   "item": "gb-pinion-08-30",
+   "quantity": 2
+  },
+  {
+   "item": "gb-pinion-08-40",
+   "quantity": 2
+  },
+  {
+   "item": "gb-pinpoint-v2",
+   "quantity": 1
+  },
+  {
+   "item": "gb-rulment-8rex",
+   "quantity": 23
+  },
+  {
+   "item": "gb-servo-injector",
+   "quantity": 1
+  },
+  {
+   "item": "p-aparatoare-pinioane",
+   "quantity": 2
+  },
+  {
+   "item": "p-aparatoare-volant",
+   "quantity": 2
+  },
+  {
+   "item": "p-bucsa-hex-31",
+   "quantity": 2
+  },
+  {
+   "item": "p-deflector",
+   "quantity": 1
+  },
+  {
+   "item": "p-deflector-suport",
+   "quantity": 1
+  },
+  {
+   "item": "p-deflector-suport-dr",
+   "quantity": 1
+  },
+  {
+   "item": "p-fulie-banda",
+   "quantity": 1
+  },
+  {
+   "item": "p-fulie-banda-libera",
+   "quantity": 1
+  },
+  {
+   "item": "p-fulie-gt2-20",
+   "quantity": 3
+  },
+  {
+   "item": "p-fulie-gt2-30",
+   "quantity": 1
+  },
+  {
+   "item": "p-fulie-gt2-32",
+   "quantity": 1
+  },
+  {
+   "item": "p-gate-brat",
+   "quantity": 1
+  },
+  {
+   "item": "p-gate-suport",
+   "quantity": 1
+  },
+  {
+   "item": "p-ghidaj-fata",
+   "quantity": 1
+  },
+  {
+   "item": "p-ghidaj-spate",
+   "quantity": 1
+  },
+  {
+   "item": "p-intake-elice",
+   "quantity": 1
+  },
+  {
+   "item": "p-intake-elice-dr",
+   "quantity": 1
+  },
+  {
+   "item": "p-intake-lat",
+   "quantity": 1
+  },
+  {
+   "item": "p-intake-lat-dr",
+   "quantity": 1
+  },
+  {
+   "item": "p-intake-motor-suport",
+   "quantity": 1
+  },
+  {
+   "item": "p-lift-curba",
+   "quantity": 1
+  },
+  {
+   "item": "p-lift-curba-dr",
+   "quantity": 1
+  },
+  {
+   "item": "p-lift-motor",
+   "quantity": 1
+  },
+  {
+   "item": "p-lift-suport",
+   "quantity": 1
+  },
+  {
+   "item": "p-lift-suport-dr",
+   "quantity": 1
+  },
+  {
+   "item": "p-lift-tub",
+   "quantity": 1
+  },
+  {
+   "item": "p-magazie",
+   "quantity": 1
+  },
+  {
+   "item": "p-placuta-numar",
+   "quantity": 2
+  },
+  {
+   "item": "p-pod-x-suport",
+   "quantity": 1
+  },
+  {
+   "item": "p-pod-y-suport",
+   "quantity": 1
+  },
+  {
+   "item": "p-suport-baterie",
+   "quantity": 1
+  },
+  {
+   "item": "rev-color-v3",
+   "quantity": 2
+  },
+  {
+   "item": "rev-control-hub",
+   "quantity": 1,
+   "needs_check": true,
+   "check_note": "Nu apare pe factura PLEX — de verificat dacă echipa are deja un Control Hub."
+  },
+  {
+   "item": "rev-expansion-hub",
+   "quantity": 1,
+   "needs_check": true,
+   "check_note": "Nu apare pe factura PLEX — de verificat dacă echipa are deja un Expansion Hub."
+  }
+ ],
+ "stock": [
+  {
+   "item": "gb-motor-1620",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-motor-6000",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-motor-1150",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-bevel-2-1",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-miter-30",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-pinion-08-20",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-pinion-08-30",
+   "quantity": 6,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-pinion-08-40",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-servo-gear-20",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-servo-gear-30",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-servo-gear-40",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-hub-gear-48",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-ax-rex-312",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-ax-rex-240",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-ax-rex-168",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-ax-rex-72",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-ax-rex-52",
+   "quantity": 6,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-ax-al-26",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-hyper-hub",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Sonic Hub 8mm REX, socotit ca Hyper Hub — DE VERIFICAT tiparul de 16 mm. Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-gecko-48",
+   "quantity": 22,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-intake-roller-16",
+   "quantity": 128,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "16 pachete × 8. Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-omni-32",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "am-stealth-4",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-stealth-3",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-distantier-03",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-distantier-20",
+   "quantity": 8,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-distantier-32",
+   "quantity": 24,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-distantier-40",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-distantier-42",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-distantier-rex-16",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-distantier-rex-43",
+   "quantity": 4,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-distantier-rex-88",
+   "quantity": 8,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-distantier-otel-95",
+   "quantity": 10,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-bloc-1-2",
+   "quantity": 36,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Pe factură: „Dual block mount 2-1”. Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-bloc-1-1",
+   "quantity": 24,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-gusset-2-1",
+   "quantity": 10,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-quad-block-43-2",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-pinpoint-v2",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-baterie",
+   "quantity": 6,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-led-rgb",
+   "quantity": 2,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-blinkin",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "inv-led-strip",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "rev-color-v3",
+   "quantity": 3,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-servo-injector",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-pdb-xt30",
+   "quantity": 1,
+   "condition": "neverificat",
+   "location": null,
+   "notes": "Factura PLEX-20260384 din 13.02.2026 (cantitate cumpărată, neverificată)."
+  },
+  {
+   "item": "gb-axon-max",
+   "quantity": 3,
+   "condition": "neverificat",
+   "location": "la Luca",
+   "notes": "Axon Mk1 (nu MAX MK2) — 3 servouri confirmate de Luca, nu sunt pe factura PLEX."
+  }
+ ],
+ "orders": [
+  {
+   "seed_key": "v6.1-consumabil-uhmw",
+   "robot": "v6.1",
+   "description": "Bandă UHMW-PE autoadezivă (obligatorie)",
+   "notes": "Pe rampele intake (stânga/dreapta): fața de sus și peretele."
+  },
+  {
+   "seed_key": "v6.1-consumabil-petg",
+   "robot": "v6.1",
+   "description": "Filament PETG",
+   "notes": "Majoritatea pieselor printate: suporturi, ghidaje, rampe, magazie, tub lift."
+  },
+  {
+   "seed_key": "v6.1-consumabil-tpu",
+   "robot": "v6.1",
+   "description": "Filament TPU 95A",
+   "notes": "Paletele elicoidale ale intake-ului (stânga/dreapta)."
+  },
+  {
+   "seed_key": "v6.1-consumabil-placf",
+   "robot": "v6.1",
+   "description": "Filament PLA-CF",
+   "notes": "Fuliile GT2 printate (4 pereți, umplere 100%) și bucșele REX → hex."
+  },
+  {
+   "seed_key": "v6.1-consumabil-pla",
+   "robot": "v6.1",
+   "description": "Filament PLA roșu, albastru și alb",
+   "notes": "Plăcuțele cu numărul echipei: 2 roșii + 2 albastre, cifre albe."
+  },
+  {
+   "seed_key": "v6.1-consumabil-al6061",
+   "robot": "v6.1",
+   "description": "Aluminiu 6061, tablă 5 mm",
+   "notes": "Pentru cele 19 plăci CNC ale robotului."
+  },
+  {
+   "seed_key": "v6.1-consumabil-m4",
+   "robot": "v6.1",
+   "description": "Șuruburi M4 + piulițe autoblocante M4",
+   "notes": null
+  },
+  {
+   "seed_key": "v6.1-consumabil-m3",
+   "robot": "v6.1",
+   "description": "Șuruburi M3",
+   "notes": "Plăcuțele cu numărul echipei."
+  },
+  {
+   "seed_key": "v6.1-consumabil-pollen",
+   "robot": "v6.1",
+   "description": "Bile de joc POLLEN (AndyMark am-5851)",
+   "notes": "Pentru teste."
+  },
+  {
+   "seed_key": "v6.1-consumabil-nectar",
+   "robot": "v6.1",
+   "description": "Bile de joc NECTAR (AndyMark am-5852)",
+   "notes": "Pentru teste."
+  }
+ ]
+}

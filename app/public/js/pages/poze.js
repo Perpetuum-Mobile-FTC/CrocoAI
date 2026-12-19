@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { esc, loadingHtml, errorHtml, emptyHtml, toast, openModal, busyOnClick, confirmDialog, fmtDateTime, trapDialog } from "../ui.js";
 import { currentUser, can } from "../app.js";
+import { icon } from "../icons.js";
 
 export async function mountPoze(container) {
   container.innerHTML = `<div class="container" id="poze-root">${loadingHtml()}</div>`;
@@ -31,7 +32,7 @@ async function renderAlbums(root) {
 function albumCard(a) {
   return `
     <div class="card album-card" role="button" tabindex="0" data-album-id="${a.id}" data-album-title="${esc(a.title)}">
-      <div class="album-thumb" aria-hidden="true">📷</div>
+      <div class="album-thumb" aria-hidden="true">${icon("camera")}</div>
       <h2 style="font-size:0.95em">${esc(a.title)}</h2>
       <p class="muted small">${a.photo_count} poz${a.photo_count === 1 ? "ă" : "e"}${a.source === "whatsapp" ? " · WhatsApp" : ""}</p>
     </div>`;

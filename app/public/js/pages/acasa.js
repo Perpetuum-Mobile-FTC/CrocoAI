@@ -2,10 +2,15 @@
 // 3 stats, Termene, Anunțuri, Temele mele, To-do, Ședințele mele, Prezența mea, Documente lipsă. Everything comes
 // from ONE call (GET /api/home); a card the user may not see arrives as null and is simply not drawn.
 import { api } from "../api.js";
-import { esc, fmtDate, fmtDateTime, fmtPct, fmtTime, loadingHtml, errorHtml, linkifyArticles, toast } from "../ui.js";
+import { esc, fmtDate, fmtDateTime, fmtPct, fmtTime, loadingHtml, errorHtml, linkifyArticles, toast, todayLocal } from "../ui.js";
 import { currentUser, can } from "../app.js";
 import { openAbsenceModal } from "./prezenta.js";
 import { announcementHtml } from "./anunturi.js";
+import { behaviorItemHtml, behaviorCountsHtml, tiktokHtml } from "./comportamente.js";
+import { isNative } from "../native.js";
+import { labTodayCardHtml } from "./laborator.js";
+import { budgetHomeCardHtml } from "./buget.js";
+import { icon } from "../icons.js";
 
 const ATT_LABELS = { prezent: "Prezent", absent: "Absent", motivat: "Motivat", scutit: "Scutit" };
 const ATT_BADGE = { prezent: "badge-ok", absent: "badge-danger", motivat: "", scutit: "" };
@@ -13,7 +18,7 @@ const SESSION_TYPES = { sedinta: "Ședință", urgenta: "Urgență", competitie:
 
 export async function mountAcasa(container) {
   const user = currentUser();
-  container.innerHTML = `<div class="container home"><div id="home-main">${loadingHtml()}</div>
+  container.innerHTML = `<div class="container home"><h1 class="sr-only">Acasă</h1><div id="home-main">${loadingHtml()}</div>
     ${can("attendance.view_all") ? `<div id="acasa-echipa"></div>` : ""}<div id="install-slot"></div></div>`;
   const main = container.querySelector("#home-main");
   try {
@@ -42,7 +47,7 @@ function iosHintDismissed() {
 function renderInstall(slot) {
   if (offInstall) { offInstall(); offInstall = null; }
   const pwa = window.crocoPwa;
-  if (!slot || !pwa || pwa.isStandalone()) return;
+  if (!slot || !pwa || pwa.isStandalone() || isNative()) return; // the mobile app is already installed
   const paint = () => {
     if (!slot.isConnected) { if (offInstall) { offInstall(); offInstall = null; } return; }
     if (pwa.canPrompt()) {
@@ -72,6 +77,7 @@ function renderHome(h, user) {
   const stats = h.attendance && h.attendance.stats;
   return [
     renderReview(h.review),
+    renderNontechRole(h.nontech_role),
     `<div class="card home-hello">
       <h2>Bun venit, ${esc(user.name.split(" ")[0])}</h2>
       <div class="stats">
@@ -82,13 +88,28 @@ function renderHome(h, user) {
       ${stats && stats.signals && stats.signals.length ? `<div class="signals">${stats.signals.map((s) => `<div class="signal-banner">${linkifyArticles(s.message)}</div>`).join("")}</div>` : ""}
     </div>`,
     renderDeadlines(h.deadlines),
+    renderInventory(h.inventory),
+    labTodayCardHtml(h.lab_today),
     renderAnnouncements(h.announcements, h.can_publish),
+    h.budget ? budgetHomeCardHtml(h.budget) : "",
     renderAssignments(assignments),
+    renderPortfolio(h.portfolio),
     renderTodos(h.todos),
     renderMyMeetings(h.meetings),
     renderMyAttendance(h.attendance, h.cards && h.cards.absence_request),
+    renderBehaviors(h.behaviors, user),
     renderDocuments(h.documents),
   ].join("");
+}
+
+// Non-Tehnic members who have not picked a team + role yet (services/nontech-roles.homeCard).
+function renderNontechRole(c) {
+  if (!c) return "";
+  return `<div class="card card-warning">
+      <div class="card-header"><h2>${esc(c.title)}</h2></div>
+      <p class="muted small">Departamentul Non-Tehnic are 4 echipe noi. Alege-ți echipa și rolul.</p>
+      <a class="btn" href="${esc(c.link)}" data-link>Alege acum</a>
+    </div>`;
 }
 
 // „De verificat”: counts + links, only what the server says this user decides.
@@ -99,6 +120,22 @@ function renderReview(items) {
       ${items.length ? `<div class="review-row">${items.map((i) => `
         <a class="review-chip" href="${esc(i.link)}" data-link><span class="review-count">${esc(i.count)}</span><span>${esc(i.label)}</span></a>`).join("")}</div>`
         : `<p class="muted small">Nimic de verificat acum.</p>`}
+    </div>`;
+}
+
+// „De cumpărat” for the robot (docs/design-inventar.md §6): count + cost estimate + the most expensive lines.
+function renderInventory(inv) {
+  if (!inv) return "";
+  const nf = new Intl.NumberFormat("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const totals = Object.entries(inv.totals || {}).map(([c, v]) => `${nf.format(v)} ${c}`).join(" + ");
+  return `<div class="card">
+      <div class="card-header"><h2>De cumpărat · robot ${esc(inv.robot)}</h2><a href="${esc(inv.link)}" data-link class="small">Lista →</a></div>
+      ${inv.count ? `<p><strong>${esc(inv.count)}</strong> ${inv.count === 1 ? "poziție" : "poziții"}${totals ? ` · <strong>~${esc(totals)}</strong>` : ""}${inv.unpriced ? ` <span class="muted small">(+${esc(inv.unpriced)} fără preț)</span>` : ""}</p>
+        <div class="list">${inv.top.map((t) => `<a class="list-item" href="${esc(inv.link)}" data-link>
+          <div class="list-item-main"><span>${t.packs != null ? `${esc(t.packs)} ${esc(t.unit || "")} · ` : ""}${esc(t.name)}</span></div>
+          <div class="list-item-meta muted small">${t.cost != null ? `${esc(nf.format(t.cost))} ${esc(t.currency)}` : ""}</div></a>`).join("")}</div>`
+        : `<p class="muted">Nimic de cumpărat acum.</p>`}
+      ${inv.to_verify ? `<p class="small"><span class="badge badge-warn">${esc(inv.to_verify)} de verificat</span> înainte de comandă.</p>` : ""}
     </div>`;
 }
 
@@ -119,7 +156,7 @@ function renderAnnouncements(list, canPublish) {
   if (!list) return "";
   return `<div class="card">
       <div class="card-header"><h2>Anunțuri</h2><a href="/anunturi" data-link class="small">${canPublish ? "Publică / vezi toate →" : "Vezi toate →"}</a></div>
-      ${list.length ? list.map((a) => announcementHtml(a)).join("") : `<p class="muted">Niciun anunț.</p>`}
+      ${list.length ? list.slice(0, 3).map((a) => announcementHtml(a)).join("") : `<p class="muted">Niciun anunț.</p>`}
     </div>`;
 }
 
@@ -136,6 +173,20 @@ function renderAssignments(list) {
     </div>`;
 }
 
+// Portofoliu: the member's own pages that are not done yet (docs/design-portofoliu.md §5).
+function renderPortfolio(list) {
+  if (!list || !list.length) return "";
+  return `<div class="card">
+      <div class="card-header"><h2>Paginile mele din portofoliu</h2><a href="/portofoliu" data-link class="small">Portofoliu →</a></div>
+      <div class="list">${list.slice(0, 6).map((p) => `
+        <a class="list-item" href="/portofoliu" data-link>
+          <div class="list-item-main"><strong>${p.number ? `${esc(p.number)}. ` : ""}${esc(p.title)}</strong></div>
+          <div class="list-item-meta"><span class="badge">${esc(p.status_label)}</span>
+            <span class="muted small">${p.due_date ? esc(fmtDate(p.due_date)) : "fără termen"}</span></div>
+        </a>`).join("")}</div>
+    </div>`;
+}
+
 function renderTodos(list) {
   if (!list) return "";
   return `<div class="card">
@@ -143,7 +194,7 @@ function renderTodos(list) {
       ${list.length ? `<div class="list">${list.slice(0, 8).map((t) => `
         <label class="list-item todo-item">
           <span class="list-item-main"><input type="checkbox" data-task-id="${t.id}" aria-label="Marchează task finalizat">
-            <span>${esc(t.title)}${t.remind_at && !t.reminded ? ` <span title="Reminder ${esc(fmtDateTime(t.remind_at))}">🔔</span>` : ""}</span></span>
+            <span>${esc(t.title)}${t.remind_at && !t.reminded ? ` <span title="Reminder ${esc(fmtDateTime(t.remind_at))}">${icon("bell", { label: "Reminder" })}</span>` : ""}</span></span>
           <span class="list-item-meta muted small">${t.due_date ? esc(fmtDate(t.due_date)) : ""}</span>
         </label>`).join("")}</div>` : `<p class="muted">Niciun task de făcut.</p>`}
     </div>`;
@@ -151,7 +202,9 @@ function renderTodos(list) {
 
 function renderMyMeetings(items) {
   if (!items || !items.length) return "";
-  return `<div class="card"><div class="card-header"><h2>Ședințele mele viitoare</h2></div>
+  const today = todayLocal();
+  const scanToday = items.some((m) => m.date === today && m.mode !== "online");
+  return `<div class="card"><div class="card-header"><h2>Ședințele mele viitoare</h2>${scanToday ? `<a class="btn btn-small" href="/scaneaza" data-link>Scanează prezența</a>` : ""}</div>
     <div class="list">${items.map((m) => `
       <div class="list-item meeting-mine">
         <div class="list-item-main"><div>
@@ -188,6 +241,16 @@ function renderMyAttendance(att, canRequest) {
     </div>`;
 }
 
+function renderBehaviors(b, user) {
+  if (!b || !b.items.length) return "";
+  return `<div class="card">
+      <div class="card-header"><h2>Comportamentele mele</h2><a href="/membri/${user.id}?tab=comportamente" data-link class="small">Toate →</a></div>
+      ${behaviorCountsHtml(b.counts)}
+      ${tiktokHtml(b.tiktok, { own: true })}
+      <div class="list">${b.items.map((i) => behaviorItemHtml(i)).join("")}</div>
+    </div>`;
+}
+
 function renderDocuments(list) {
   if (!list || !list.length) return "";
   return `<div class="card card-warning">
@@ -212,6 +275,17 @@ function wireTaskToggles(root) {
   });
 }
 
+// Long team lists show the first SHOWN rows; the rest open on demand so Acasă stays short on a phone.
+const SHOWN = 5;
+const more = (rows, what, render) => rows.length > SHOWN
+  ? `<details class="more-list"><summary>Vezi toți (${rows.length} ${what})</summary>${render(rows.slice(SHOWN))}</details>` : "";
+const signalRow = (s) => `
+        <div class="list-item">
+          <div class="list-item-main"><a href="/membri/${s.member_id}" data-link><strong>${esc(s.member_name)}</strong></a></div>
+          <div class="list-item-meta">${s.signals.map((sig) => `<span class="badge badge-warn" title="${esc(sig.article || "")}">${esc(sig.message.split(" — ")[0] || sig.message)}</span>`).join(" ")}</div>
+        </div>`;
+const overdueRow = (o) => `<li><a href="/membri/${o.member_id}" data-link>${esc(o.member_name)}</a></li>`;
+
 // Team overview (oversight): members with attendance signals + overdue onboarding. Pending decisions are in
 // „De verificat” above (no duplicates).
 async function loadTeam(teamEl, user) {
@@ -235,14 +309,12 @@ async function loadTeam(teamEl, user) {
         <div class="stat"><span class="stat-value">${withSignals.length}</span><span class="stat-label">Cu semnale</span></div>
         <div class="stat"><span class="stat-value">${overdue.length}</span><span class="stat-label">Integrare depășită</span></div>
       </div>
-      ${withSignals.length ? `<div class="list">${withSignals.map((s) => `
-        <div class="list-item">
-          <div class="list-item-main"><a href="/membri/${s.member_id}" data-link><strong>${esc(s.member_name)}</strong></a></div>
-          <div class="list-item-meta">${s.signals.map((sig) => `<span class="badge badge-warn" title="${esc(sig.article || "")}">${esc(sig.message.split(" — ")[0] || sig.message)}</span>`).join(" ")}</div>
-        </div>`).join("")}</div>` : ""}
+      ${withSignals.length ? `<div class="list">${withSignals.slice(0, SHOWN).map(signalRow).join("")}</div>
+        ${more(withSignals, "membri cu semnale", (rest) => `<div class="list">${rest.map(signalRow).join("")}</div>`)}` : ""}
       ${isLeader && missing.length ? `<p class="small"><a href="/echipa?tab=cereri" data-link>${esc(missing.length)} ${missing.length === 1 ? "membru are" : "membri au"} date de profil incomplete →</a></p>` : ""}
-      ${overdue.length ? `<h3>Integrare depășită (Art. 43.3)</h3><ul class="plain-list">
-        ${overdue.map((o) => `<li><a href="/membri/${o.member_id}" data-link>${esc(o.member_name)}</a> — peste 30 de zile, checklist incomplet</li>`).join("")}
-      </ul>` : ""}
+      ${overdue.length ? `<h3>Integrare depășită (Art. 43.3)</h3>
+        <p class="muted small">Peste 30 de zile de la intrare, checklist incomplet.</p>
+        <ul class="plain-list">${overdue.slice(0, SHOWN).map(overdueRow).join("")}</ul>
+        ${more(overdue, "membri", (rest) => `<ul class="plain-list">${rest.map(overdueRow).join("")}</ul>`)}` : ""}
     </div>`;
 }

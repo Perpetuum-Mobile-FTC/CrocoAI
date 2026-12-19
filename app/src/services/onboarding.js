@@ -14,6 +14,7 @@ const documentsSvc = require("./documents");
 const notifications = require("./notifications");
 const audience = require("./audience");
 const waGateway = require("./wa-gateway");
+const { deliver } = require("./delivery");
 const waGroups = require("./wa-groups");
 const { randomPassword } = require("./username");
 
@@ -120,8 +121,8 @@ function start(actor, { name, first_name, last_name, phone, department, buddy_id
   }
   if (buddy) {
     tick(onboardingId, "buddy", actor.id);
-    notifications.create(buddy.id, "onboarding_buddy", "Ai fost desemnat buddy", `Ești buddy pentru ${fullName} în primele ședințe (Art. 43.2).`, `/membri/${created.id}`);
-    waGateway.sendWhatsApp(buddy.phone, `Ai fost desemnat buddy pentru ${fullName}, voluntar nou în echipă. Îl/o însoțești în primele ședințe (Art. 43.2).`);
+    deliver(buddy.id, { type: "onboarding_buddy", title: "Ai fost desemnat buddy", body: `Ești buddy pentru ${fullName} în primele ședințe (Art. 43.2).`, link: `/membri/${created.id}`,
+      whatsappText: `Ai fost desemnat buddy pentru ${fullName}, voluntar nou în echipă. Îl/o însoțești în primele ședințe (Art. 43.2).`, waVia: "direct" });
   }
 
   waGateway.sendWhatsApp(digits, welcomeText());
@@ -152,8 +153,8 @@ function startChecklistOnly(actor, memberId, { buddy_id } = {}) {
   tick(onboardingId, "platforma", null);
   if (buddy) {
     tick(onboardingId, "buddy", actor.id);
-    notifications.create(buddy.id, "onboarding_buddy", "Ai fost desemnat buddy", `Ești buddy pentru ${member.full_name} în primele ședințe (Art. 43.2).`, `/membri/${member.id}`);
-    if (membersSvc.hasPhone(buddy)) waGateway.sendWhatsApp(buddy.phone, `Ai fost desemnat buddy pentru ${member.full_name}, voluntar nou în echipă. Îl/o însoțești în primele ședințe (Art. 43.2).`);
+    deliver(buddy.id, { type: "onboarding_buddy", title: "Ai fost desemnat buddy", body: `Ești buddy pentru ${member.full_name} în primele ședințe (Art. 43.2).`, link: `/membri/${member.id}`,
+      whatsappText: `Ai fost desemnat buddy pentru ${member.full_name}, voluntar nou în echipă. Îl/o însoțești în primele ședințe (Art. 43.2).`, waVia: "direct" });
   }
 
   return { onboarding: db.prepare("SELECT * FROM onboarding WHERE id = ?").get(onboardingId), checklist: checklistFor(onboardingId) };
@@ -290,8 +291,8 @@ async function complete(member, onboarding, draft) {
 
   // Notify department head(s) + buddy.
   for (const head of audience.headsFor(freshMember.department)) {
-    notifications.create(head.id, "onboarding_completed", "Voluntar nou a finalizat onboarding-ul", `${freshMember.full_name} a finalizat integrarea (Art. 43.1).`, `/membri/${freshMember.id}`);
-    if (membersSvc.hasPhone(head)) waGateway.sendWhatsApp(head.phone, `${freshMember.full_name} a finalizat procesul de integrare. Verifică lista de documente și bifează pașii rămași (Art. 43).`);
+    deliver(head.id, { type: "onboarding_completed", title: "Voluntar nou a finalizat onboarding-ul", body: `${freshMember.full_name} a finalizat integrarea (Art. 43.1).`, link: `/membri/${freshMember.id}`,
+      whatsappText: `${freshMember.full_name} a finalizat procesul de integrare. Verifică lista de documente și bifează pașii rămași (Art. 43).`, waVia: "direct" });
   }
   if (onboarding.buddy_id) {
     const buddy = membersSvc.getRaw(onboarding.buddy_id);

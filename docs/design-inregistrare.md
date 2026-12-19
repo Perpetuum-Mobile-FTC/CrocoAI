@@ -6,7 +6,7 @@ din `docs/design-formular-date.md` §2. Regula de aur rămâne: validarea în `s
 
 Decizii Luca (2026-10-11):
 - Un singur link pentru toată echipa (recruți, membri vechi, șefi, TL, co-leader, mentori). **Contul e activ imediat**,
-  cu username + parolă alese de ei; după trimitere sunt logați direct.
+  cu parola aleasă de ei; după trimitere sunt logați direct. Username-ul e generat din 2026-12-16 (`prenume.nume`).
 - Rolurile de conducere (șef tehnic, șef non-tehnic, co-leader, TL, mentor) **nu** se aplică imediat: contul intră ca
   `member` cu `requested_role`, iar TL/co-leader confirmă dintr-un click (Admin → „Cereri de rol”).
 - Recrut nou → `volunteer` (Art. 10); membru vechi → `member`.
@@ -19,7 +19,7 @@ Decizii Luca (2026-10-11):
 |---|---|---|
 | `role_choice` ∈ recrut, membru, head_tech, head_nontech, co_leader, team_leader, mentor | * | * |
 | `first_name` + `last_name` (1–60 litere/spațiu/cratimă/apostrof, normalizate; `full_name` compus — `domain/name.js`), `phone` (unic) | * | * |
-| `username` `^[a-z0-9.-]{3,30}$`, unic (case-insensitive) | * | * |
+| `username` — nu e câmp: generat de `services/username.js` la crearea contului (primul prenume + numele de familie, fără diacritice, sufix numeric la coliziune), afișat o dată la final; orice valoare trimisă e ignorată | auto | auto |
 | `password` ≥ 8 caractere, `password_confirm` identic | * | * |
 | `email` valid, unic; `@eminescusm.ro` dacă școala = CN Mihai Eminescu | * | * (orice) |
 | `school` ∈ listă; „Altă școală” → `school_other` text obligatoriu | * | — |

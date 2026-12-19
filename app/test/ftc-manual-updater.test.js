@@ -185,8 +185,9 @@ test("TEAM_GROUP_ID unset -> falls back to team_leader WhatsApp + platform notif
 
   await updater.checkForUpdate({});
   assert.ok(waCalls.some((c) => c.to === "40700000001" && /Nu am putut posta/.test(c.text)));
-  const notif = db.prepare("SELECT * FROM notifications WHERE member_id = ? AND type = 'ftc_manual_update'").get(leader.id);
-  assert.ok(notif);
+  const notif = db.prepare("SELECT * FROM notifications WHERE member_id = ? AND type = 'ftc_manual_update' ORDER BY id DESC").get(leader.id);
+  assert.equal(notif.title, "Manual FTC: postarea pe grup a eșuat");
+  assert.match(notif.body, /^⚠️ Nu am putut posta în grupul echipei pe WhatsApp - /);
 });
 
 test("TEAM_GROUP_ID set but send fails -> falls back to team_leader + notifications", async () => {
@@ -202,7 +203,10 @@ test("TEAM_GROUP_ID set but send fails -> falls back to team_leader + notificati
 
   await updater.checkForUpdate({});
   assert.ok(waCalls.some((c) => c.to === "team-group@g.us"));
-  assert.ok(waCalls.some((c) => c.to === "40700000001" && /Nu am putut posta/.test(c.text)));
+  assert.ok(waCalls.some((c) => c.to === "40700000001" && /^⚠️ Nu am putut posta în grupul echipei pe WhatsApp - /.test(c.text)));
+  const notif = db.prepare("SELECT * FROM notifications WHERE member_id = ? AND type = 'ftc_manual_update' ORDER BY id DESC").get(leader.id);
+  assert.equal(notif.title, "Manual FTC: postarea pe grup a eșuat");
+  assert.match(notif.body, /^⚠️ Nu am putut posta în grupul echipei pe WhatsApp - /);
 });
 
 test("AI announcement failure -> falls back to deterministic message", async () => {

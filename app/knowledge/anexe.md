@@ -1,4 +1,4 @@
-<!-- Vendorizat din moldluca/perpetuum-docs:regulament/anexe.md la 2026-10-22. Nu edita direct -- ruleaza scripts/sync-regulament.sh. -->
+<!-- Vendorizat din moldluca/perpetuum-docs:regulament/anexe.md la 2026-12-19. Nu edita direct -- ruleaza scripts/sync-regulament.sh. -->
 
 # ANEXE — Regulament Intern Echipă Robotică FTC
 ## Perpetuum Mobile
@@ -172,7 +172,7 @@ Semnătură: _______________________  Data: ___________
 
 **PROCES VERBAL**
 **Ședința din data de:** _______________
-**Locație / platformă:** Sala S03 / _______________ *(ședință online sau hibrid, Art. 66)*
+**Locație / platformă:** Buncăr (subsol, corp B) / _______________ *(ședință online sau hibrid, Art. 66)*
 **Ora de început:** _______   **Ora de sfârșit:** _______
 
 **Prezențe:**

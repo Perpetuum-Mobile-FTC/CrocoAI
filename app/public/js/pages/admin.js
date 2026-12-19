@@ -206,17 +206,19 @@ async function loadAiUsage(pane) {
 // Manual FTC (docs/design-ai-hardening.md §2 update): current version, last check, history +
 // force-check now (LEADERS, same `ftc_manual.manage` permission the routes enforce server-side).
 // Who opened another member's medical sheet (Team Leader only, Art. 41.2 / 41.4) - no content, just the access.
-const AUDIT_ACTIONS = { "fisa_medicala.open": "a deschis fișa medicală a lui", "medical_destroyed": "a distrus fișa medicală (Art. 41.8) a lui", "profile.self_edit": "a modificat datele de profil ale lui" };
+const AUDIT_ACTIONS = { "fisa_medicala.open": "a deschis fișa medicală a lui", "medical_destroyed": "a distrus fișa medicală (Art. 41.8) a lui", "profile.self_edit": "a modificat datele de profil ale lui",
+  "budget.create": "a adăugat în buget", "budget.update": "a modificat în buget", "budget.file": "a atașat un document în buget",
+  "budget.delete": "a șters din buget", "budget.plan": "a schimbat bugetul pe sezon" };
 async function loadAuditLog(pane) {
   pane.innerHTML = loadingHtml();
   try {
     const rows = await api.get("/api/admin/audit-log");
     pane.innerHTML = `<div class="card"><h2>Jurnal acces date</h2>
-      <p class="muted small">Fiecare deschidere a fișei medicale a altui membru (Art. 41.4). Vizibil doar Team Leader-ului.</p>
+      <p class="muted small">Fiecare deschidere a fișei medicale a altui membru (Art. 41.4) și fiecare modificare din buget. Vizibil doar Team Leader-ului.</p>
       ${rows.length ? `<div class="list">${rows.map((r) => `
         <div class="list-item"><div class="list-item-main">
           <strong>${esc(r.actor_name || `#${r.actor_id}`)}</strong>
-          <span class="muted small">${esc(AUDIT_ACTIONS[r.action] || r.action)} ${esc(r.member_name || `#${r.member_id}`)} · ${fmtDateTime(r.created_at)}</span>
+          <span class="muted small">${esc(AUDIT_ACTIONS[r.action] || r.action)} ${esc(r.member_id ? r.member_name || `#${r.member_id}` : r.object_id ? `#${r.object_id}` : "")}${r.object_type && r.object_type.startsWith("budget") && r.detail ? ` (${esc(r.detail)})` : ""} · ${fmtDateTime(r.created_at)}</span>
         </div></div>`).join("")}</div>` : emptyHtml("Nicio intrare.")}</div>`;
   } catch (e) { pane.innerHTML = errorHtml(e); }
 }
@@ -271,7 +273,7 @@ async function renderFtcManual(pane) {
 // Admin → Termene (docs/design-pachet-b.md B1): the countdown deadlines shown on Acasă. TL / co-leader / heads
 // (deadlines.manage on the server); a deadline has a date, or a text while the date is not announced yet.
 export async function mountTermene(container) {
-  container.innerHTML = `<div class="container">
+  container.innerHTML = `<div class="container">${can("members.manage") ? "" : `<h1 class="sr-only">Termene</h1>`}
       <div class="card">
         <h2>Termen nou</h2>
         <div class="form" id="dl-form">

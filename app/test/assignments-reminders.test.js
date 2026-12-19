@@ -92,11 +92,15 @@ test("runDue: a failing send is logged, flagged once, and does not block other a
   console.error = (m) => errs.push(m);
   // Force a failure for one assignment through a DB trigger on notifications.
   db.exec("CREATE TRIGGER fail_bad BEFORE INSERT ON notifications WHEN NEW.link = '/teme/" + bad.id + "' BEGIN SELECT RAISE(ABORT, 'boom'); END");
+  let firstRun;
   try {
     notify.runDue(new Date("2031-05-01T10:00:00Z"));
+    firstRun = errs.length;
     notify.runDue(new Date("2031-05-01T10:01:00Z"));
   } finally { console.error = realErr; db.exec("DROP TRIGGER fail_bad"); }
-  assert.equal(errs.filter((m) => m === `[REMINDERS] assignment ${bad.id}: boom`).length, 1);
+  // delivery.deliver logs the failure per recipient (never throws); the second tick sends nothing again.
+  assert.ok(firstRun >= 1 && errs.every((m) => /^\[DELIVERY\] member \d+ \(assignment\): boom$/.test(m)), errs.join("\n"));
+  assert.equal(errs.length, firstRun);
   assert.equal(db.prepare("SELECT reminded_due FROM assignments WHERE id = ?").get(bad.id).reminded_due, 1);
   assert.equal(count(M.a.id, "Termen în mai puțin de 24h") >= 1, true);
   assert.equal(db.prepare("SELECT reminded_due FROM assignments WHERE id = ?").get(good.id).reminded_due, 1);

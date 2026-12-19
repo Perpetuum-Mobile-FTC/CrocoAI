@@ -3,7 +3,7 @@
 // Annex text is copied verbatim from knowledge/anexe.md (ANEXA 5/6/13).
 const { TEAM } = require("../domain/team");
 const { DomainError } = require("../domain/errors");
-const { isMinor } = require("../domain/rules");
+const { memberIsMinor } = require("../domain/rules");
 
 function esc(s) {
   return String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -15,7 +15,7 @@ const PRINT_CSS = `
   h1 { font-size: 1.3em; text-align: center; }
   .meta { margin: 1.5em 0; }
   .field { border-bottom: 1px solid #333; display: inline-block; min-width: 220px; padding: 0 4px; }
-  .sig { margin-top: 3em; display: flex; justify-content: space-between; }
+  .sig { margin-top: 3em; display: flex; flex-wrap: wrap; gap: 2em; justify-content: space-between; }
   .no-print { margin-bottom: 1.5em; }
   @media print { .no-print { display: none; } }
   ul { padding-left: 1.2em; }
@@ -35,6 +35,11 @@ function today() {
   return new Date().toLocaleDateString("ro-RO", { timeZone: "Europe/Bucharest" });
 }
 
+// Anexa 5, 6 and 13 are also signed by the parent/guardian when the member is a minor (rules.DOCUMENT_SIGNERS).
+function guardianSignature(member) {
+  return memberIsMinor(member) ? "<div>Semnătura părintelui/tutorelui: _______________________</div>" : "";
+}
+
 function anexa5(member) {
   return wrap("Anexa 5 — Acord de Confidențialitate", `
     <p class="meta">Data: <span class="field">${esc(today())}</span></p>
@@ -52,7 +57,7 @@ function anexa5(member) {
       <li>Voi notifica imediat Team Leader-ul dacă am cunoștință de o încălcare a confidențialității.</li>
     </ul>
     <p><strong>Excepții:</strong> Informațiile deja publice (postări oficiale aprobate ale echipei, prezentări publice la competiții) nu intră sub incidența prezentului acord.</p>
-    <div class="sig"><div>Semnătura: _______________________</div><div>Luat la cunoștință de Team Leader: _______________________</div></div>
+    <div class="sig"><div>Semnătura: _______________________</div>${guardianSignature(member)}<div>Luat la cunoștință de Team Leader: _______________________</div></div>
   `);
 }
 
@@ -66,12 +71,12 @@ function anexa6(member) {
       <li>Mă angajez să le respect pe toată durata participării mele în echipă.</li>
     </ol>
     <p><strong>Rol în echipă:</strong> <span class="field">${esc(member.role || "")}</span></p>
-    <div class="sig"><div>Semnătura: _______________________</div><div>Luat la cunoștință de Team Leader: _______________________</div></div>
+    <div class="sig"><div>Semnătura: _______________________</div>${guardianSignature(member)}<div>Luat la cunoștință de Team Leader: _______________________</div></div>
   `);
 }
 
 function anexa13(member) {
-  const minor = isMinor(member.birthdate);
+  const minor = memberIsMinor(member);
   return wrap("Anexa 13 — Acord de Consimțământ Foto/Video", `
     <p class="meta">Data: <span class="field">${esc(today())}</span></p>
     <p>Subsemnatul/a <span class="field">${esc(member.full_name)}</span>,</p>
@@ -83,7 +88,7 @@ function anexa13(member) {
     <p>Înțeleg că, la retragerea acordului, echipa șterge la cerere materialele de pe canalele proprii în 14 zile, dar nu poate controla materialele preluate deja de terți;</p>
     <p>Înțeleg că pot retrage prezentul acord oricând, în scris, adresat Team Leader-ului;</p>
     <p>Înțeleg că fotografiile echipei nu se distribuie terților fără aprobarea Team Leader-ului (Art. 59.5).</p>
-    <div class="sig"><div>Semnătura titularului: _______________________</div>${minor ? "<div>Semnătura părintelui/tutorelui: _______________________</div>" : ""}</div>
+    <div class="sig"><div>Semnătura titularului: _______________________</div>${guardianSignature(member)}</div>
   `);
 }
 
@@ -95,7 +100,7 @@ function fisaMedicala(member) {
     <p><strong>Alergii:</strong></p><p class="field" style="display:block;min-height:2em;"></p>
     <p><strong>Medicație curentă:</strong></p><p class="field" style="display:block;min-height:2em;"></p>
     <p><strong>Persoană de contact de urgență:</strong> nume ____________________ telefon ____________________</p>
-    <div class="sig"><div>Semnătura (membru/părinte): _______________________</div></div>
+    <div class="sig"><div>${memberIsMinor(member) ? "Semnătura părintelui/tutorelui" : "Semnătura"}: _______________________</div></div>
   `);
 }
 

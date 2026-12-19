@@ -67,7 +67,7 @@
 
     <div id="form-section">
       <h2 style="margin-top:0">Înregistrare în platforma echipei</h2>
-      <p class="muted small" style="margin-bottom:10px">Un singur formular pentru toată echipa. După ce confirmi codul primit pe WhatsApp, contul e activ, cu username-ul și parola alese de tine. Datele de contact rămân vizibile doar conducerii echipei.</p>
+      <p class="muted small" style="margin-bottom:10px">Un singur formular pentru toată echipa. După ce confirmi codul primit pe WhatsApp, contul e activ, cu parola aleasă de tine. Username-ul se creează automat, în forma prenume.nume. Datele de contact rămân vizibile doar conducerii echipei.</p>
       <form class="form" id="reg-form" novalidate>
         <input type="text" name="website" id="website" class="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
 
@@ -162,9 +162,6 @@
         </div>
 
         <h2>Contul tău</h2>
-        <label class="field-label" for="username">Username* (litere mici, cifre, . -)</label>
-        <input class="input" id="username" autocapitalize="none" spellcheck="false" autocomplete="username">
-        <div class="field-error" id="err-username"></div>
         <label class="field-label" for="password">Parolă* (minim 8 caractere)</label>
         <input class="input" id="password" type="password" autocomplete="new-password">
         <div class="field-error" id="err-password"></div>
@@ -210,6 +207,13 @@
         <button class="btn btn-ghost" id="resend-btn" type="button" disabled>Retrimite codul</button>
         <p class="muted small" style="text-align:center"><a href="#" id="change-data-btn" style="color:var(--primary)">Modifică datele din formular</a></p>
       </div>
+    </div>
+
+    <div id="done-section" class="hidden">
+      <h2 style="margin-top:0">Contul tău e gata</h2>
+      <p>Username-ul tău este <strong id="done-username"></strong>.</p>
+      <p class="muted small">Te autentifici cu el sau cu numărul de telefon, plus parola aleasă.</p>
+      <a class="btn" id="done-link" href="/">Intră în platformă</a>
     </div>
 
     <div class="footer-note" id="footer-note"></div>

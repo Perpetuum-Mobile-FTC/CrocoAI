@@ -1,4 +1,4 @@
-<!-- Vendorizat din moldluca/perpetuum-docs:regulament/regulament-intern.md la 2026-10-22. Nu edita direct -- ruleaza scripts/sync-regulament.sh. -->
+<!-- Vendorizat din moldluca/perpetuum-docs:regulament/regulament-intern.md la 2026-12-19. Nu edita direct -- ruleaza scripts/sync-regulament.sh. -->
 
 # REGULAMENT INTERN
 ## Echipa de Robotică FTC — Perpetuum Mobile
@@ -112,6 +112,8 @@ Alumni & Îndrumători (rol consultativ extern)
 9.11. Deciziile se iau cu **majoritatea voturilor exprimate**, cu excepția cazurilor în care regulamentul prevede un prag propriu: demiterea Team Leader-ului — 60% din totalul membrilor (Art. 5.4); dizolvarea echipei — 2/3 din membri (Art. 63).
 
 9.12. Voturile privind persoane (demitere, alegerea Team Leader-ului) sunt **secrete** — pe bilet sau prin sondaj anonim.
+
+9.13. Team Leader-ul sau Co-Leader-ul își poate invoca **dreptul de veto** asupra sondajelor (poll-urilor) din grupul de WhatsApp al echipei; sondajul asupra căruia s-a invocat veto-ul se **anulează**. Dreptul de veto nu se aplică voturilor privind persoane (Art. 9.12).
 
 **Art. 10 — Voluntari**
 10.1. Voluntarii sunt persoanele care au aplicat și au fost acceptate în echipă, dar nu au dobândit încă statutul de membru.
@@ -241,7 +243,7 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 ## CAPITOLUL IV — FUNCȚIONAREA ECHIPEI
 
 **Art. 19 — Ședințele**
-19.1. Ședințele echipei se desfășoară **săptămânal**, în sala **S03**.
+19.1. Ședințele echipei se desfășoară **săptămânal**, în **Buncăr** (subsol, corp B).
 
 19.2. Ședințele au loc **lunea, între orele 14:00 și 15:00**.
 
@@ -257,6 +259,12 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 20.3. La a **5-a absență nemotivată** din același sezon, Team Leader-ul și un mentor vor purta o discuție cu membrul în cauză privind continuarea în echipă.
 
 20.4. Numărul absențelor nemotivate se resetează la kickoff-ul fiecărui sezon.
+
+20.5. **Ședințe cu prezență obligatorie.** Team Leader-ul poate declara o ședință, fizică sau online, ca având **prezență obligatorie**. Acest lucru se precizează în anunțul ședinței, transmis prin canalele oficiale (Art. 23).
+
+20.6. Absența nemotivată (Art. 21) de la o ședință cu prezență obligatorie atrage direct o **mustrare scrisă**, consemnată în Anexa 4, indiferent de numărul absențelor anterioare.
+
+20.7. **Efectul mustrării scrise.** În urma mustrării scrise, **echipa de coordonare** (Team Leader, Co-Leader și Șefii de Departament) votează dacă persoana în cauză este exclusă sau rămâne în echipă. Excluderea se aprobă cu majoritatea voturilor exprimate, prin vot secret. Cine este vizat de mustrare nu votează în propriul caz (Art. 37.2). Prin derogare de la Art. 17.1 și 30.1, în această situație decizia privind excluderea aparține echipei de coordonare; ea poate fi contestată conform Art. 31.
 
 **Art. 21 — Motivarea absențelor**
 21.1. Absențele se motivează în scris (WhatsApp sau platforma CrocoAI) adresate Team Leader-ului sau Șefului de Departament, cu minimum **24 de ore** înainte de ședință. În situații neprevăzute (boală, urgență), absența se poate motiva și ulterior, în maximum **48 de ore** de la ședință.
@@ -331,6 +339,16 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 | 4 | Excludere | Ieșire din echipă conform Art. 17 |
 
 29.2. Gravitatea abaterii poate determina aplicarea directă a unei sancțiuni superioare, fără parcurgerea etapelor anterioare (ex: comportament grav la competiție → excludere imediată).
+
+29.3. **Revolta în echipă.** Inițierea sau participarea la o acțiune concertată prin care mai mulți membri refuză să respecte hotărârile legitime ale conducerii echipei sau încearcă să o înlăture în afara procedurilor prevăzute de regulament (Art. 5.4, 9.9–9.12 și 31) constituie abatere gravă și se sancționează conform Art. 29.2, inclusiv prin excludere directă. Dacă acțiunea este de o asemenea amploare încât echipa nu mai poate funcționa, Team Leader-ul poate iniția dizolvarea echipei, în condițiile Art. 63.
+
+29.4. **TikTok-ul echipei.** La fiecare **5 comportamente negative** înregistrate pe platforma CrocoAI în același sezon, membrul realizează un **TikTok pentru echipă**. Măsura are caracter educativ, nu este sancțiune în sensul Art. 29.1 și se aplică astfel:
+
+- obligația apare automat pe CrocoAI, ca task, la al 5-lea, al 10-lea, al 15-lea comportament negativ și așa mai departe; comportamentele pozitive nu scad din numărătoare;
+- subiectul este legat de echipă sau de robotică, iar clipul nu umilește pe nimeni și nu menționează comportamentele care l-au generat;
+- membrul care nu are acord foto/video (Anexa 13, Art. 59) realizează clipul fără să apară în el;
+- publicarea pe contul oficial se face conform Art. 45, după aprobarea Team Leader-ului sau a Co-Leader-ului;
+- un comportament înregistrat din greșeală și șters de pe platformă nu se numără.
 
 **Art. 30 — Procedura de sancționare**
 30.1. Sancțiunile sunt decise de **Team Leader și Co-Leader**, conform prezentului regulament.
@@ -425,7 +443,7 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 38.4. Nerespectarea obligației de knowledge transfer constituie abatere și poate bloca emiterea adeverinței de participare (Anexa 11).
 
 **Art. 39 — Relația cu instituția gazdă**
-39.1. Echipa utilizează spațiile și resursele instituției gazde (sala S03 și altele) conform acordului stabilit cu conducerea acesteia.
+39.1. Echipa utilizează spațiile și resursele instituției gazde (Buncărul din subsolul corpului B și altele) conform acordului stabilit cu conducerea acesteia.
 
 39.2. **Team Leader-ul** este persoana de contact față de instituția gazdă și răspunde pentru comportamentul echipei în spațiile acesteia.
 
@@ -445,7 +463,7 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 **Art. 41 — Protecția datelor personale**
 41.1. Echipa colectează și păstrează doar datele personale necesare activității: date de identificare și contact din formulare și anexe, fișa medicală (Anexa 15), acordurile foto/video (Anexa 13), acordurile parentale (Anexa 14) și declarațiile Asociației Nație prin Educație (Art. 14.2).
 
-41.2. **Responsabilul cu datele personale** este Team Leader-ul. Documentele originale se păstrează în **spațiul echipei** (laboratorul din sala S03), într-un dosar sau dulap încuiat, accesibil doar Team Leader-ului și mentorilor.
+41.2. **Responsabilul cu datele personale** este Team Leader-ul. Documentele originale se păstrează în **spațiul echipei** (laboratorul din Buncăr, subsolul corpului B), într-un dosar sau dulap încuiat, accesibil doar Team Leader-ului și mentorilor.
 
 41.3. Copiile digitale se fac doar când sunt necesare și se stochează în spațiul cu acces restricționat al echipei pe platforma CrocoAI (Team Leader, Co-Leader, mentori). Nu se păstrează pe dispozitivele personale ale membrilor.
 
@@ -830,6 +848,8 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 
 64.5. Participarea la mediere este **obligatorie**. Refuzul de a participa constituie abatere disciplinară.
 
+64.6. Înainte de a se adresa unei autorități sau instanțe din afara echipei împotriva conducerii echipei, membrii parcurg procedurile interne: medierea (Art. 64) și contestarea (Art. 31). Prevederea nu îngrădește dreptul legal al oricărei persoane (sau al părinților ori tutorilor, pentru minori) de a se adresa autorităților sau instanței.
+
 **Art. 65 — Diversitate și incluziune**
 65.1. Echipa se angajează să ofere un mediu **deschis, respectuos și incluziv** tuturor persoanelor, indiferent de gen, etnie, religie, origine socială, dizabilitate sau orice alt criteriu.
 
@@ -902,7 +922,13 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 Prezentul regulament intră în vigoare la **data semnării** de către Team Leader și cel puțin un mentor (tabelul de semnături de la final) și se aplică tuturor membrilor și voluntarilor echipei de la acea dată.
 
 **Art. 71 — Modificarea regulamentului**
-71.1. Modificările la prezentul regulament pot fi propuse de **Team Leader împreună cu cel puțin un mentor**. Membrii și mentorii pot înainta Team Leader-ului propuneri de modificare (Art. 35.1).
+71.1. Prezentul regulament poate fi modificat astfel:
+- **Team Leader-ul** — singur, fără acordul mentorilor;
+- **un mentor** — singur, fără acordul Team Leader-ului;
+- **Co-Leader-ul** — cu acordul Team Leader-ului;
+- **orice membru** — cu acordul Team Leader-ului, al Co-Leader-ului și al cel puțin **75% din membrii echipei**.
+
+Propunerile de modificare pot fi înaintate Team Leader-ului de orice membru sau mentor (Art. 35.1).
 
 71.2. Orice modificare este notificată tuturor membrilor cu minimum **15 zile lucrătoare** înainte de intrarea în vigoare.
 

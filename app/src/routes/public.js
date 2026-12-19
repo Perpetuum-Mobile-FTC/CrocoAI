@@ -68,7 +68,7 @@ router.post("/register/verify", wrap((req, res) => {
   const member = registrationSvc.verify(pending_id, code, req.ip);
   counters.hour.count++; counters.day.count++;
   setAuthCookie(res, member);
-  res.json({ ok: true, redirect: "/" });
+  res.json({ ok: true, redirect: "/", username: member.username });
 }));
 
 // Completion: 30 requests / 15 min per IP (guards against brute-forcing the token itself).

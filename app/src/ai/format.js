@@ -69,6 +69,38 @@ function formatProfile(profile) {
   return lines.join("\n");
 }
 
+// `b` = behaviors.listFor
+function formatBehaviors(b) {
+  const head = `Comportamente în sezonul ${b.season}: ${b.counts.pozitiv} pozitive, ${b.counts.negativ} negative. La fiecare ${b.tiktok.every} negative se face un TikTok pentru echipă (Art. 29.4): ${b.tiktok.pending} de făcut, ${b.tiktok.done} făcute, încă ${b.tiktok.left} negative până la următorul.`;
+  if (!b.items.length) return `${head}\nNiciun comportament înregistrat.`;
+  return [head, ...b.items.slice(0, 10).map((i) => `- ${i.type === "pozitiv" ? "(+)" : "(−)"} ${i.label}${i.note ? `: ${i.note}` : ""} — ${i.recorded_by_name || "conducere"}, ${formatDateTime(i.created_at)}`)].join("\n");
+}
+
+// `r` = nontech-roles.roleOf
+function formatNontechRole(r) {
+  if (!r.choice) {
+    return r.eligible ? `${r.name} nu și-a ales încă echipa și rolul în Departamentul Non-Tehnic. Se aleg în CrocoAI: Echipă → Rolul meu.`
+      : `${r.name} nu face parte din Departamentul Non-Tehnic, deci nu are rol într-o echipă Non-Tehnic.`;
+  }
+  const c = r.choice;
+  const role = (x) => `${x.label}${x.does ? ` — ${x.does}` : ""}${x.deliverable ? ` Livrabil: ${x.deliverable}.` : ""}${x.awards ? ` Premiu: ${x.awards.join(", ")}.` : ""}`;
+  const lines = [`${r.name} — echipa ${c.team_label}${c.is_coordinator ? " (coordonator)" : ""}.`, `Rol principal: ${role(c.primary)}`];
+  if (c.secondary) lines.push(`Rol secundar: ${role(c.secondary)}${c.secondary.team_key !== c.team_key ? ` (echipa ${c.secondary.team_label})` : ""}`);
+  if (c.areas && c.areas.length) lines.push(`Responsabil: ${c.areas.map((a) => a.label.replace(/^Responsabil /, "")).join(", ")}.`);
+  return lines.join("\n");
+}
+
+// `r` = nontech-roles.roster
+function formatNontechRoster(r) {
+  return r.teams.map((t) => {
+    const head = `${t.label}${t.coordinator ? ` (coordonator: ${t.coordinator.name})` : ""}:`;
+    const members = t.members.length ? t.members.map((m) => `- ${m.name} — ${m.primary}${m.secondary ? ` + ${m.secondary}` : ""}`) : ["- nimeni încă"];
+    const areas = t.areas.filter((a) => a.lead).map((a) => `${a.label}: ${a.lead.name}`);
+    const helpers = t.helpers.map((h) => `${h.name} (${h.role})`);
+    return [head, ...members, ...(areas.length ? [`Responsabili: ${areas.join("; ")}`] : []), ...(helpers.length ? [`Ajută cu rol secundar: ${helpers.join(", ")}`] : [])].join("\n");
+  }).join("\n\n") + (r.locked ? "\n\nRunda de alegere e închisă." : "");
+}
+
 function formatMember(m) {
   return `${m.name} — ${m.role}${m.department ? `, ${m.department}` : ""} (${m.status})`;
 }
@@ -112,7 +144,44 @@ function toWhatsAppText(text) {
     .trim();
 }
 
+// ─── Program de lucru (services/lab-schedule.js) ───
+const DEPT_SHORT = { tehnic: "Tehnic", "non-tehnic": "Non-Tehnic", ambele: "ambele" };
+const labRanges = (list) => list.map((i) => `${i.start}–${i.end}`).join(", ");
+function labDayHead(d) {
+  const [y, m, dd] = d.date.split("-");
+  return `${d.label} ${dd}.${m}.${y}`;
+}
+function labClosed(d) {
+  if (!d.open) return "laboratorul e închis în ziua asta";
+  const whole = d.closures.find((c) => !c.start);
+  if (whole) return `laborator închis: ${whole.reason}`;
+  return d.closures.map((c) => `închis ${c.start}–${c.end}: ${c.reason}`).join("; ");
+}
+
+function formatLabDay(d) {
+  const head = labDayHead(d);
+  const closed = labClosed(d);
+  if (!d.open || d.closures.some((c) => !c.start)) return `${head}: ${closed}.`;
+  const lines = [`${head} (program ${d.open.start}–${d.open.end})${closed ? ` — ${closed}` : ""}:`];
+  if (!d.people.length) lines.push("Nimeni nu și-a trecut programul pentru ziua asta.");
+  else {
+    const n = (dept) => d.people.filter((p) => p.department === dept).length;
+    lines.push(`${d.people.length} ${d.people.length === 1 ? "persoană" : "persoane"} (Tehnic ${n("tehnic")}, Non-Tehnic ${n("non-tehnic")}, ambele ${d.people.length - n("tehnic") - n("non-tehnic")}).`);
+    for (const p of d.people) lines.push(`- ${p.name}${p.department ? ` (${DEPT_SHORT[p.department] || p.department})` : ""}: ${labRanges(p.intervals)}`);
+  }
+  if (d.now_count != null) lines.push(`Acum sunt planificați: ${d.now_count}.`);
+  return lines.join("\n");
+}
+
+function formatMemberPlan(plan) {
+  const days = plan.days.filter((d) => d.intervals.length);
+  if (!days.length) return `${plan.member.name} nu are nimic trecut în programul de laborator în următoarele ${plan.days.length} zile.`;
+  return [`Programul de laborator al lui ${plan.member.name}:`, ...days.map((d) => `- ${labDayHead(d)}: ${labRanges(d.intervals)}`)].join("\n");
+}
+
 module.exports = {
+  formatLabDay,
+  formatMemberPlan,
   toWhatsAppText,
   formatTasks,
   formatLocalDateTime,
@@ -125,4 +194,7 @@ module.exports = {
   formatArticles,
   formatFtcSections,
   formatDateTime,
+  formatBehaviors,
+  formatNontechRole,
+  formatNontechRoster,
 };

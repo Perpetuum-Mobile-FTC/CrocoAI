@@ -145,3 +145,78 @@ test("myTodos hides points of members who left the group or whose work was submi
   subs.submit(M.a, s.id);
   assert.deepEqual(subs.myTodos(M.b), []);
 });
+
+// ---- links ----
+function freshSub(title, member = M.a) {
+  const as = assignments.create(M.ht, { title, mode: "individual", target_type: "departament", target_dept: "tehnic" });
+  return subOf(as, member.id);
+}
+
+test("links: add several, normalized, with uploader and version in detail", () => {
+  const s = freshSub("L1");
+  subs.addLink(M.a, s.id, { url: "  https://example.com/a  " });
+  const d = subs.addLink(M.a, s.id, { url: "http://example.com/b" });
+  assert.equal(d.links.length, 2);
+  assert.equal(d.links[0].url, "https://example.com/a");
+  assert.equal(d.links[0].version, 1);
+  assert.equal(d.links[0].uploaded_by_name, M.a.full_name);
+  assert.ok(d.links[0].created_at);
+  assert.ok(d.links[0].id < d.links[1].id);
+  assert.deepEqual(d.files, []);
+});
+
+test("links: bad schemes, empty, malformed and too long are refused", () => {
+  const s = freshSub("L2");
+  for (const u of ["javascript:alert(1)", "data:text/html,x", "ftp://x.com/f", "file:///etc/passwd", "nu e link", "", "   ", undefined]) {
+    assert.throws(() => subs.addLink(M.a, s.id, { url: u }), (e) => e.code === "INVALID", String(u));
+  }
+  assert.throws(() => subs.addLink(M.a, s.id, { url: "https://x.com/" + "a".repeat(2000) }), /prea lung/);
+  assert.equal(subs.addLink(M.a, s.id, { url: "https://x.com/" + "a".repeat(1980) }).links.length, 1);
+});
+
+test("links: duplicate in same version refused, cap of 20 per version", () => {
+  const s = freshSub("L3");
+  subs.addLink(M.a, s.id, { url: "https://x.com/0" });
+  assert.throws(() => subs.addLink(M.a, s.id, { url: "https://x.com/0" }), /deja adăugat/);
+  for (let i = 1; i < 20; i++) subs.addLink(M.a, s.id, { url: `https://x.com/${i}` });
+  assert.throws(() => subs.addLink(M.a, s.id, { url: "https://x.com/21" }), /Maxim 20/);
+});
+
+test("links: only draft links can be removed; submit with only a link; add while submitted; unsubmit", () => {
+  const s = freshSub("L4");
+  assert.throws(() => subs.submit(M.a, s.id), /fișier sau un link/);
+  const d1 = subs.addLink(M.a, s.id, { url: "https://x.com/tmp" });
+  assert.equal(subs.removeLink(M.a, s.id, d1.links[0].id).links.length, 0);
+  assert.throws(() => subs.removeLink(M.a, s.id, d1.links[0].id), /negăsit/);
+  subs.addLink(M.a, s.id, { url: "https://x.com/v1" });
+  assert.equal(subs.submit(M.a, s.id).status, "predat");
+  const added = subs.addLink(M.a, s.id, { url: "https://x.com/late" });
+  assert.deepEqual(added.links.map((l) => l.version), [1, 1]);
+  assert.throws(() => subs.removeLink(M.a, s.id, added.links[0].id), /predate/);
+  const un = subs.unsubmit(M.a, s.id);
+  assert.equal(un.status, "de_facut");
+  assert.equal(un.links.length, 2);
+  assert.equal(subs.removeLink(M.a, s.id, un.links[1].id).links.length, 1);
+  assert.equal(subs.addLink(M.a, s.id, { url: "https://x.com/more" }).links.length, 2);
+});
+
+test("links: refused when accepted, for outsiders, and with a link from another submission", () => {
+  const s = freshSub("L5");
+  const other = freshSub("L5b", M.b);
+  assert.throws(() => subs.addLink(M.b, s.id, { url: "https://x.com/" }), /Nu lucrezi/);
+  const d = subs.addLink(M.a, s.id, { url: "https://x.com/" });
+  assert.throws(() => subs.removeLink(M.b, s.id, d.links[0].id), /Nu lucrezi/);
+  assert.throws(() => subs.removeLink(M.b, other.id, d.links[0].id), /negăsit/);
+  subs.submit(M.a, s.id);
+  subs.review(M.ht, s.id, { decision: "acceptat" });
+  assert.throws(() => subs.addLink(M.a, s.id, { url: "https://x.com/2" }), /acceptată/);
+});
+
+test("links: redo creates a new version, old links stay as history", () => {
+  const s = freshSub("L6");
+  subs.addLink(M.a, s.id, { url: "https://x.com/v1" });
+  subs.submit(M.a, s.id);
+  subs.review(M.ht, s.id, { decision: "de_refacut", comment: "Refă" });
+  const d = subs.addLink(M.a, s.id, { url: "https://x.com/v1" });
+  assert.deepEqual(d.links.map((l) => l.version), [1, 2], "same url allowed in a new version");
+});

@@ -6,7 +6,7 @@ const crypto = require("crypto");
 const db = require("../db");
 const { DomainError } = require("../domain/errors");
 const { assertCan, can, isSelf } = require("../domain/policy");
-const { isMinor, documentGuidance, MEDICAL_DESTRUCTION } = require("../domain/rules");
+const { memberIsMinor, documentGuidance, MEDICAL_DESTRUCTION } = require("../domain/rules");
 const auditLog = require("./audit-log");
 const audience = require("./audience");
 const notifications = require("./notifications");
@@ -23,19 +23,21 @@ function getType(key) {
   return t;
 }
 
+// Whether a document type is for the member's age group: minors never get the adult forms and vice versa.
+function appliesTo(type, minor) {
+  if (type.required_for === "toti") return true;
+  if (type.required_for === "majori") return !minor;
+  return minor; // minori, deplasare_minori
+}
+
 // Which document types are required for a given member (design §7 required_for column).
 function requiredFor(member) {
-  const minor = isMinor(member.birthdate);
+  const minor = memberIsMinor(member);
   const hasUpcomingDeplasareMinori = minor && db.prepare(`
     SELECT 1 FROM events WHERE type = 'competitie' AND start_time > datetime('now') LIMIT 1
   `).get();
-  return listTypes().filter((t) => {
-    if (t.required_for === "toti") return true;
-    if (t.required_for === "minori") return minor;
-    if (t.required_for === "majori") return !minor;
-    if (t.required_for === "deplasare_minori") return !!hasUpcomingDeplasareMinori;
-    return false;
-  }).map((t) => ({ ...t, ...documentGuidance(t.key, minor) }));
+  return listTypes().filter((t) => appliesTo(t, minor)
+    && (t.required_for !== "deplasare_minori" || hasUpcomingDeplasareMinori)).map((t) => ({ ...t, ...documentGuidance(t.key, minor) }));
 }
 
 // Latest document (any status) per type for a member, plus required list with status.
@@ -71,10 +73,14 @@ function assertMimeAllowed(mime, buffer) {
 }
 
 function upload(actor, memberId, typeKey, file, eventId) {
-  const owner = db.prepare("SELECT status FROM members WHERE id = ?").get(memberId);
+  const owner = db.prepare("SELECT status, role, requested_role, birthdate FROM members WHERE id = ?").get(memberId);
   assertCan(actor, "documents.upload", { member_id: memberId, type_key: typeKey, member_status: owner && owner.status },
     "Fișa medicală nu se încarcă pentru un membru ieșit din echipă (Art. 41.8).");
-  getType(typeKey);
+  const type = getType(typeKey);
+  const minor = !!owner && memberIsMinor(owner);
+  if (owner && !appliesTo(type, minor)) {
+    throw new DomainError("INVALID", minor ? "Documentul este doar pentru majori." : "Documentul este doar pentru minori.");
+  }
   if (!file || !file.buffer) throw new DomainError("INVALID", "Fișier lipsă.");
   const MAX_SIZE = 15 * 1024 * 1024;
   if (file.size > MAX_SIZE) throw new DomainError("INVALID", "Fișierul depășește 15 MB.");

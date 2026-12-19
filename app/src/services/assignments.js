@@ -118,11 +118,16 @@ function submissionDetail(sub, a) {
     FROM submission_files f LEFT JOIN members m ON m.id = f.uploaded_by
     WHERE f.submission_id = ? ORDER BY f.version, f.id
   `).all(sub.id);
+  const linkRows = db.prepare(`
+    SELECT l.id, l.version, l.url, l.created_at, m.full_name AS uploaded_by_name
+    FROM submission_links l LEFT JOIN members m ON m.id = l.uploaded_by
+    WHERE l.submission_id = ? ORDER BY l.version, l.id
+  `).all(sub.id);
   return {
     id: sub.id, status: sub.status, member_id: sub.member_id, member_name: memberName(sub.member_id),
     current_version: sub.current_version, submitted_at: sub.submitted_at, submitted_by_name: memberName(sub.submitted_by),
     late: isLate(a, sub), review_comment: sub.review_comment, reviewed_at: sub.reviewed_at,
-    reviewed_by_name: memberName(sub.reviewed_by), todos, files: fileRows,
+    reviewed_by_name: memberName(sub.reviewed_by), todos, files: fileRows, links: linkRows,
   };
 }
 

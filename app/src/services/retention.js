@@ -6,6 +6,9 @@ const path = require("path");
 const db = require("../db");
 const { RETENTION } = require("../domain/rules");
 const documents = require("./documents");
+const notebook = require("./notebook");
+const outreach = require("./outreach");
+const sponsors = require("./sponsors");
 const { utcToBucharest } = require("../domain/time");
 
 const AUDIO_DIR = () => process.env.MEETINGS_AUDIO_DIR || path.join(__dirname, "..", "..", "data", "meetings");
@@ -45,6 +48,13 @@ function run(now = new Date()) {
   }
 }
 
+// Lab schedule rows (plans, explicit weeks, closures) that ended before the cutoff day.
+function labCleanup(del, cutoffDay) {
+  return del("DELETE FROM lab_plan_intervals WHERE date < ?", cutoffDay) +
+    del("DELETE FROM lab_weeks WHERE week_start < ?", cutoffDay) +
+    del("DELETE FROM lab_closures WHERE date_to < ?", cutoffDay);
+}
+
 function deleteExpired(now) {
   const logCutoff = daysBefore(now, RETENTION.messageLogs.days);
   const chatCutoff = daysBefore(now, RETENTION.oldTeamChat.days);
@@ -60,12 +70,18 @@ function deleteExpired(now) {
     chat_messages: del("DELETE FROM chat_messages WHERE created_at < ?", chatCutoff), // chat_reports cascade
     chat_conversations: del(`DELETE FROM chat_conversations WHERE type != 'announce' AND created_at < ?
       AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = chat_conversations.id)`, chatCutoff),
+    behaviors: del("DELETE FROM behaviors WHERE created_at < ?", monthsBefore(now, RETENTION.behaviors.months)),
+    devices: del("DELETE FROM devices WHERE member_id IN (SELECT id FROM members WHERE status = ?)", RETENTION.devices.memberStatus),
     audit_log: del("DELETE FROM audit_log WHERE created_at < ?", monthsBefore(now, RETENTION.auditLog.years * 12)),
+    lab_plans: labCleanup(del, monthsBefore(now, RETENTION.labSchedule.months).slice(0, 10)),
   }))();
   const med = documents.destroyMedicalOfLeftMembers(); // Art. 41.8, members already 'iesit'
   counts.medical_destroyed = med.destroyed;
   counts.medical_orphans_removed = med.orphans_removed;
   counts.medical_file_failures = med.file_failures;
+  counts.notebook_inbox = notebook.purgeInbox(now); // docs/design-caiet-outreach.md
+  counts.stem_contacts_anonymized = outreach.anonymizeOldContacts(now);
+  counts.sponsor_contacts_anonymized = sponsors.anonymizeRefused(now);
   counts.meeting_audio = purgeMeetingAudio(daysBefore(now, RETENTION.meetingAudio.daysAfterApproval));
   return counts;
 }

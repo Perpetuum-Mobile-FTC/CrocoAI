@@ -45,11 +45,11 @@ test("linkifyUrls: only http(s) URLs become anchors, everything else is escaped"
   assert.equal(linkifyUrls(null), "");
 });
 
-test("Echipă has a single tab row: Cereri is a section tab for leaders only", async () => {
+test("Echipă has a single tab row: Cereri sit on top of Membri (2026-12-19), one Roluri tab", async () => {
   const S = await esm("js/sections.js");
   const echipa = S.SECTIONS.find((s) => s.key === "echipa");
   const user = (role) => ({ role, status: "activ", permissions: uiPermissions({ id: 1, role, status: "activ" }) });
-  assert.deepEqual(S.visibleTabs(echipa, user("team_leader")).map((t) => t.key), ["membri", "grupuri", "cereri"]);
+  assert.deepEqual(S.visibleTabs(echipa, user("team_leader")).map((t) => t.key), ["membri", "grupuri", "roluri", "comportamente"]);
   assert.deepEqual(S.visibleTabs(echipa, user("member")).map((t) => t.key), ["membri", "grupuri"]);
   assert.equal(S.sectionForPath("/sedinte/7"), "sedinte");
 });

@@ -137,6 +137,10 @@ function getProfile(actor, id) {
     left_at: m.left_at,
     notes: can(actor, "members.manage") ? m.notes : undefined,
     last_seen_at: can(actor, "members.view_activity") ? m.last_seen_at : undefined,
+    can_view_behaviors: can(actor, "behaviors.receive", m) && can(actor, "behaviors.view", m),
+    can_remove: m.status !== "iesit" && can(actor, "members.remove", m),
+    // Team + role in Non-Tehnic (services/nontech-roles.js), null when none.
+    nontech_role: can(actor, "nontech_roles.view") ? require("./nontech-roles").roleOf(actor, m.id).choice : undefined,
   };
   if (can(actor, "members.view_contacts", m)) {
     Object.assign(base, toContactFields(m));
@@ -159,7 +163,7 @@ function create(actor, data) {
     }
   }
   const finalPhone = digits || `pending-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const username = generateUsername(names.full_name);
+  const username = generateUsername(names);
   // A1: random temporary password, shown once to the leader; must be changed at first login.
   const password = randomPassword();
   const hash = bcrypt.hashSync(password, 10);
@@ -237,6 +241,12 @@ function changeStatus(actor, id, status, reason) {
     assertCan(actor, "members.manage");
     assertCanTouchRole(actor, m.role); // A5 makes status = rights: pausing the TL would strip them
   }
+  return applyStatus(actor, m, status, reason);
+}
+
+// Unchecked status change (callers authorize: changeStatus above, services/member-removal.js).
+function applyStatus(actor, m, status, reason) {
+  const id = m.id;
   if (!VALID_STATUSES.includes(status)) throw new DomainError("INVALID", "Status invalid.");
   if (status !== "activ") assertNotLastTeamLeader(m);
   const active = status === "activ" || status === "pauza" || status === "alumni" ? 1 : 0;
@@ -381,6 +391,7 @@ function myMissingFields(actor) {
 }
 
 module.exports = {
+  applyStatus,
   authenticate,
   adminList,
   hasPhone,

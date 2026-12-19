@@ -122,6 +122,8 @@ Tipuri (seed în `document_types`; `required_for`: `toti` | `minori` | `majori` 
 | `first_policies` | Declarație FIRST Policies (minor și major) | `perpetuum-docs/declaratii/Declaratie-FIRST-POLICIES 2024-minor_si_major.pdf` | toti | conform formular | program FTC România |
 | `consimtamant_participanti_majori` | Consimțământ participanți (majori) | PDF `Declaratie-consimtamant_participanti-majori-2024.pdf` | majori | membru | program FTC |
 | `consimtamant_imagine_majori` | Consimțământ prelucrare imagine (majori) | PDF `Declaratie-consimtamant-prelucrare-imagine_majori-2024.pdf` | majori | membru | program FTC |
+| `consimtamant_participanti_minori` | Consimțământ participanți (minori) | PDF `Declaratie-consimtamant-GDPR-participanti-minori.pdf` | minori | părinte/tutore | program FTC |
+| `consimtamant_imagine_minori` | Consimțământ prelucrare imagine (minori) | PDF `Declaratie-consimtamant-IMAGINE-minori.pdf` | minori | părinte/tutore | program FTC |
 | `acord_parental_deplasare` | Acord parental deplasare | șablon HTML nou, legat de `event_id` (competiție) | deplasare_minori | părinte/tutore, ≥ 7 zile înainte | Art. 54.3 |
 
 Flux: membrul vede lista **cerută pentru el** (calculată de `documents.requiredFor(member)`), descarcă șablonul

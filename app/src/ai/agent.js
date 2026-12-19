@@ -45,7 +45,8 @@ function globalTokenBudget() {
 // for the double-message bug). `isOther: true` marks a message from a participant who is neither
 // the current sender nor the bot (group chats) - design §4: it's shown as context, not an
 // instruction, with an explicit marker so the model never treats it as a command.
-function buildUserTurn({ actor, text, history, isGroup = false }) {
+// `note`: extra instructions for this turn only (an active mock interview, services/interview.js turnContext).
+function buildUserTurn({ actor, text, history, isGroup = false, note = null }) {
   const now = new Date().toLocaleString("ro-RO", { timeZone: "Europe/Bucharest" });
   const lines = [];
   lines.push(`Data și ora curentă (Europe/Bucharest): ${now}`);
@@ -61,6 +62,7 @@ function buildUserTurn({ actor, text, history, isGroup = false }) {
       lines.push(`${speaker}${mark}: ${body}`);
     }
   }
+  if (note) lines.push(note);
   lines.push(`Mesajul curent al utilizatorului: ${text}`);
   return lines.join("\n");
 }
@@ -237,7 +239,9 @@ async function runAgent({ actor, channel, chatId, text, history, isGroup = false
 
   // Exposed as module.exports.callModel so tests can replace it with a mock (same pattern as
   // services/meetings.js's generateDraftText) - the real Agent SDK is NEVER called in tests.
-  const { finalText, resultUsage, costUsd, toolCalls, model } = await module.exports.callModel({ actor, channel, chatId, text, history, isGroup });
+  // Mock interview (docs/design-portofoliu.md §4): private chats only, the session state decides the note.
+  const mock = isGroup ? null : require("../services/interview").turnContext(actor, chatId);
+  const { finalText, resultUsage, costUsd, toolCalls, model } = await module.exports.callModel({ actor, channel, chatId, text, history, isGroup, note: mock ? mock.note : null });
 
   // model null = every provider failed or was in cooldown: nothing was consumed, nothing to record.
   if (model) aiUsage.record({ member: actor, channel, model, usage: resultUsage, cost_usd: costUsd, tool_calls: toolCalls });
@@ -255,6 +259,8 @@ async function runAgent({ actor, channel, chatId, text, history, isGroup = false
     aiUsage.recordFlag({ member_id: actor.id, channel, category: flagCategory });
     if (flagCategory === "criza") notifications.notifyCrisisSignal(actor);
   }
+
+  if (mock && !flagCategory) require("../services/interview").advance(mock.session_id);
 
   const reply = aiPolicy.truncateReply(tagged);
   return { reply, usage: resultUsage, cost_usd: costUsd, tool_calls: toolCalls };

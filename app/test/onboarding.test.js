@@ -27,7 +27,8 @@ function resetMocks() {
 }
 
 before(() => {
-  const insert = db.prepare("INSERT INTO members (full_name, phone, role, auth_role, status) VALUES (?, ?, ?, ?, 'activ')");
+  // Leader-entered phones count as verified (members.create); WhatsApp notices go only to verified phones (A3).
+  const insert = db.prepare("INSERT INTO members (full_name, phone, role, auth_role, status, phone_verified_at) VALUES (?, ?, ?, ?, 'activ', strftime('%Y-%m-%dT%H:%M:%fZ','now'))");
   tl = { id: insert.run("Team Leader", "40700001001", "team_leader", "team_leader").lastInsertRowid, role: "team_leader", status: "activ" };
   headTech = insert.run("Sef Tehnic", "40700001002", "head_tech", "head_tech").lastInsertRowid;
   buddy = insert.run("Buddy Vechi", "40700001003", "member", "member").lastInsertRowid;

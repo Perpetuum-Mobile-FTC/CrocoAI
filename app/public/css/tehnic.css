@@ -1,0 +1,94 @@
+/* Tehnic: Robot 3D + Simulări (docs/design-tehnic-3d.md). Loaded on demand by js/pages/tehnic-*.js. */
+
+/* ── Robot 3D ── */
+.r3d-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.r3d-stage { position: relative; height: min(72vh, 720px); min-height: 360px; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: #0b0e0b; }
+.r3d-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.r3d-stage canvas:active { cursor: grabbing; }
+.r3d-status { position: absolute; left: 12px; top: 12px; padding: 6px 10px; border-radius: var(--radius); background: rgba(0, 0, 0, 0.65); font-size: 0.9em; }
+.r3d-status-error { color: var(--danger); }
+.r3d-info { position: absolute; left: 12px; right: 12px; bottom: 12px; max-width: 420px; max-height: 55%; overflow: auto; padding: 10px 12px;
+  border-radius: var(--radius); background: rgba(10, 12, 10, 0.92); border: 1px solid var(--primary-border); }
+.r3d-info-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.r3d-close { min-width: 44px; min-height: 44px; font-size: 1.2em; }
+.r3d-dl { display: grid; gap: 2px; margin-top: 4px; font-size: 0.92em; }
+.r3d-dl div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px; }
+.r3d-dl dt { color: var(--text-muted); }
+.r3d-dl dd { overflow-wrap: anywhere; }
+.r3d-panel { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
+.r3d-sec { display: flex; flex-direction: column; gap: 8px; }
+.r3d-h { font-size: 0.95em; color: var(--text-header); font-weight: 600; margin: 0; }
+.r3d-seg { display: flex; gap: 6px; }
+.r3d-seg .btn { flex: 1; min-height: 44px; }
+.r3d-subs { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.r3d-subs li { display: flex; align-items: center; gap: 6px; }
+.r3d-subs .btn { min-height: 44px; flex-shrink: 0; }
+.r3d-subs .btn[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+.r3d-check { display: flex; align-items: center; gap: 8px; min-height: 44px; flex: 1; min-width: 0; cursor: pointer; line-height: 1.2; }
+.r3d-check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--primary); }
+.r3d-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+.r3d-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.9em; }
+.r3d-legend li { display: flex; align-items: center; gap: 6px; }
+.r3d-range { width: 100%; min-height: 44px; accent-color: var(--primary); }
+.r3d-actions { flex-direction: row; flex-wrap: wrap; }
+.r3d-actions .btn { flex: 1; min-height: 44px; }
+@media (max-width: 900px) {
+  .r3d-layout { grid-template-columns: 1fr; }
+  .r3d-stage { height: 60vh; min-height: 300px; }
+}
+
+/* ── Simulări ── */
+.sim .card h2 { margin-bottom: 12px; }
+.sim-grid { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.sim-controls { display: flex; flex-direction: column; gap: 8px; }
+.sim-slider label { display: block; font-size: 0.92em; }
+.sim-slider output { font-weight: 700; color: var(--text-header); }
+.sim-slider input { width: 100%; min-height: 44px; accent-color: var(--primary); }
+.sim-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.sim-plot-wrap { min-width: 0; }
+.sim-plot { width: 100%; height: auto; display: block; background: #070907; border: 1px solid var(--border); border-radius: var(--radius); }
+.sim-verdict { margin-top: 8px; font-weight: 700; padding: 8px 10px; border-radius: var(--radius); }
+.sim-hit { color: #9bdc72; background: rgba(109, 180, 62, 0.12); }
+.sim-miss { color: #ff8a8a; background: rgba(239, 68, 68, 0.12); }
+.sim-hit::before { content: "✓ "; }
+.sim-miss::before { content: "✗ "; }
+.sim-formulas { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 0.95em; line-height: 1.45; overflow-wrap: anywhere; }
+.sim-formulas b { color: var(--text-header); }
+.sim-est { display: inline-block; font-size: max(12px, 0.75em); padding: 0 6px; border-radius: 999px; border: 1px solid var(--warning); color: var(--warning); vertical-align: 1px; white-space: nowrap; }
+.sim-h3 { font-size: 1em; margin: 16px 0 8px; color: var(--text-header); }
+.sim .table-wrap { overflow-x: auto; }
+.sim-table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.sim-table th, .sim-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.sim-table th { color: var(--text-muted); font-weight: 600; }
+.sim-table .btn { min-height: 44px; }
+.sim-table .nowrap { white-space: nowrap; }
+.sim-lab { fill: var(--text-muted); font-size: 12px; font-family: inherit; }
+.sim-val { fill: var(--text-main); font-size: 12px; font-weight: 700; font-family: inherit; }
+.sim-axis { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
+.sim-grid-line { stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+.sim-robot { fill: rgba(138, 148, 166, 0.35); stroke: #8a94a6; }
+.sim-hive { stroke: #f2d43d; stroke-width: 4; stroke-linecap: round; }
+.sim-hive-post { stroke: rgba(242, 212, 61, 0.35); stroke-width: 2; stroke-dasharray: 4 4; }
+.sim-traj { fill: none; stroke-width: 2; }
+.sim-traj.hit { stroke: #6db43e; }
+.sim-traj.miss { stroke: #ef4444; }
+.sim-ball.hit { fill: #6db43e; }
+.sim-ball.miss { fill: #ef4444; }
+.sim-fig { margin: 14px 0; }
+.sim-fig figcaption { font-size: 0.95em; margin-bottom: 6px; color: var(--text-header); }
+.sim-chart { width: 100%; max-width: 560px; height: auto; display: block; }
+.sim-legend { display: flex; gap: 14px; font-size: 0.9em; }
+.sim-legend span { display: flex; align-items: center; gap: 6px; }
+.sim-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.sim-robust { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.92em; }
+.sim-robust li { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 10px; align-items: center; }
+.sim-meter { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.sim-meter span { display: block; height: 100%; background: #6db43e; border-radius: 999px; }
+.sim-video { width: 100%; max-width: 720px; border-radius: var(--radius); background: #000; }
+.sim-summary { display: inline; font-size: 1.1em; }
+.sim details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+@media (max-width: 900px) {
+  .sim-grid { grid-template-columns: 1fr; }
+  .sim-robust li { grid-template-columns: 1fr auto; }
+  .sim-robust .sim-meter { grid-column: 1 / -1; grid-row: 2; }
+}

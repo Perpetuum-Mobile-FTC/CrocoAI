@@ -1,0 +1,3 @@
+# SHA-256 of the CrocoAI release signing certificate (public; vault: "CrocoAI — Android release keystore").
+# release-android.sh refuses to publish an APK signed with any other key.
+b2f4b46b6202235aea9a9716386f4b0abefb2f59c59d1343a1aa4149bec1f75b

@@ -115,11 +115,14 @@ async function reloadDetail(detailEl, meetingId, ctx) {
 // "Pentru" options from GET /api/meetings/targets (the audience rule lives in policy.js).
 function audienceOptions(targets) {
   const DEPT = Object.fromEntries(Object.entries(DEPT_LABELS).map(([k, v]) => [k, `Departament ${v}`]));
-  return [
-    ...(targets.team ? [["echipa", "Toată echipa"]] : []),
-    ...targets.departments.map((d) => [`departament:${d}`, DEPT[d] || d]),
-    ...targets.groups.map((g) => [`grup:${g.id}`, `Grupul ${g.name}`]),
-  ].map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join("");
+  const opt = ([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`;
+  const block = (label, rows) => (rows.length ? `<optgroup label="${esc(label)}">${rows.map(opt).join("")}</optgroup>` : "");
+  const nontech = targets.groups.filter((g) => g.department === "non-tehnic");
+  const others = targets.groups.filter((g) => g.department !== "non-tehnic");
+  return (targets.team ? opt(["echipa", "Toată echipa"]) : "")
+    + block("Departamente", targets.departments.map((d) => [`departament:${d}`, DEPT[d] || d]))
+    + block("Echipe Non-Tehnic", nontech.map((g) => [`grup:${g.id}`, g.name]))
+    + block("Grupuri", others.map((g) => [`grup:${g.id}`, `Grupul ${g.name}`]));
 }
 
 // Form shared by "+ Ședință nouă" (meeting = null) and "Modifică" (the audience can't change).
@@ -136,7 +139,7 @@ function openScheduleModal(meeting, onSaved, targets) {
       <label class="field-label">Oră<input class="input" type="time" id="sch-time" value="${esc(s && s.start_time ? s.start_time.slice(0, 5) : "18:00")}"></label>
       <label class="field-label">Durată (minute)<input class="input" type="number" id="sch-duration" min="15" max="600" value="${meeting && meeting.duration_min ? meeting.duration_min : 120}"></label>
       <label class="field-label">Loc<select class="input" id="sch-mode"><option value="fizic" ${online ? "" : "selected"}>Fizic</option><option value="online" ${online ? "selected" : ""}>Online (Meet)</option></select></label>
-      <label class="field-label" id="sch-loc-wrap">Sala<input class="input" id="sch-location" value="${esc(meeting && meeting.location ? meeting.location : "Sala S03")}"></label>
+      <label class="field-label" id="sch-loc-wrap">Sala<input class="input" id="sch-location" value="${esc(meeting && meeting.location ? meeting.location : "Buncăr (subsol, corp B)")}"></label>
       <label class="field-label" id="sch-link-wrap">Link Meet (gol = se creează automat, dacă e configurat)<input class="input" id="sch-link" value="${esc(meeting && meeting.meet_link ? meeting.meet_link : "")}" placeholder="https://meet.google.com/…"></label>
       <label class="field-label">Ordinea de zi (un punct pe linie)<textarea class="input" id="sch-agenda" rows="4">${esc(meeting ? (meeting.agenda || []).join("\n") : "")}</textarea></label>
       <button class="btn" id="sch-save">${meeting ? "Salvează" : "Programează și anunță"}</button>

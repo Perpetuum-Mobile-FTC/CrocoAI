@@ -2,28 +2,29 @@ const crypto = require("crypto");
 const db = require("../db");
 const { TEMP_PASSWORD_LENGTH } = require("../domain/rules");
 
-// Strips diacritics and normalizes a name into "firstname.lastname" form.
-function slugify(str) {
+const MAX_BASE = 27; // at most 30 with the numeric suffix
+
+// Lowercase words without diacritics; spaces and hyphens both separate words.
+function words(str) {
   return String(str || "")
-    .normalize("NFD").replace(/[̀-ͯ]/g, "") // strip diacritics
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .trim()
-    .replace(/[^a-z\s]/g, "")
-    .split(/\s+/)
+    .replace(/[^a-z\s-]/g, "")
+    .split(/[\s-]+/)
     .filter(Boolean);
 }
 
-// Generates a unique username like "ion.popescu" (adds numeric suffix on collision).
-function generateUsername(fullName) {
-  const parts = slugify(fullName);
-  let base = parts.length >= 2 ? parts[0] + "." + parts[parts.length - 1] : (parts[0] || "membru");
+// The ONLY way a username is made: firstname.lastname ("Ana-Maria Ștefănescu" -> ana.stefanescu), from the
+// first given name and the whole family name, with a numeric suffix on collision.
+// names: { first_name, last_name, full_name }; full_name is the fallback when the parts are missing.
+function generateUsername(names) {
+  const full = words(names.full_name);
+  const first = words(names.first_name)[0] || full[0];
+  const last = words(names.last_name).join("-") || (full.length > 1 ? full[full.length - 1] : "");
+  const base = [first, last].filter(Boolean).join(".").slice(0, MAX_BASE).replace(/[.-]+$/, "") || "membru";
+  const exists = db.prepare("SELECT 1 FROM members WHERE LOWER(username) = ?");
   let username = base;
-  let n = 1;
-  const exists = db.prepare("SELECT 1 FROM members WHERE username = ?");
-  while (exists.get(username)) {
-    n++;
-    username = base + n;
-  }
+  for (let n = 2; exists.get(username); n++) username = base + n;
   return username;
 }
 
@@ -35,4 +36,4 @@ function randomPassword(len = TEMP_PASSWORD_LENGTH) {
   return out;
 }
 
-module.exports = { generateUsername, randomPassword, slugify };
+module.exports = { generateUsername, randomPassword };

@@ -18,7 +18,7 @@ function student(over = {}) {
   seq++;
   return {
     role_choice: "membru", full_name: "Ana Popescu", phone: `4074${String(1000000 + seq)}`,
-    username: `otp.user${seq}`, password: "parola1234", password_confirm: "parola1234",
+    password: "parola1234", password_confirm: "parola1234",
     email: `otp${seq}@eminescusm.ro`, school: "CN Mihai Eminescu", class: "a XI-a B",
     birthdate: yearsAgo(18), department: "tehnic", gdpr_ack: true, regulament_ack: true, ...over,
   };
@@ -32,7 +32,7 @@ const codeFor = (phone) => {
   return msg && (msg.text.match(/\b(\d{6})\b/) || [])[1];
 };
 const pendingRow = (id) => db.prepare("SELECT * FROM pending_registrations WHERE id = ?").get(id);
-const memberByUsername = (u) => db.prepare("SELECT * FROM members WHERE username = ?").get(u);
+const memberByPhone = (p) => db.prepare("SELECT * FROM members WHERE phone = ?").get(p);
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 
 before(async () => {
@@ -49,7 +49,7 @@ test("A3: step 1 creates NO account, stores a pending registration and sends a 6
   const data = await res.json();
   assert.ok(data.pending_id);
   assert.equal(cookieOf(res), ""); // not logged in yet
-  assert.equal(memberByUsername(body.username), undefined);
+  assert.equal(memberByPhone(body.phone), undefined);
   const row = pendingRow(data.pending_id);
   assert.equal(row.phone, body.phone);
   assert.ok(!row.data.includes("parola1234"), "password never stored in clear");
@@ -69,10 +69,10 @@ test("A3: wrong code -> refused with remaining attempts; correct code -> account
 
   const ok = await post("/register/verify", { pending_id, code });
   assert.equal(ok.status, 200, await ok.clone().text());
-  assert.deepEqual(await ok.json(), { ok: true, redirect: "/" });
+  assert.deepEqual(await ok.json(), { ok: true, redirect: "/", username: memberByPhone(body.phone).username });
   const me = await (await fetch(`${BASE}/api/auth/me`, { headers: { Cookie: cookieOf(ok) } })).json();
   assert.equal(me.role, "volunteer");
-  const m = memberByUsername(body.username);
+  const m = memberByPhone(body.phone);
   assert.equal(m.status, "activ");
   assert.ok(m.phone_verified_at);
   assert.equal(pendingRow(pending_id), undefined); // consumed
@@ -92,7 +92,7 @@ test("A3: 5 wrong attempts burn the code (even the right one is refused afterwar
   const locked = await post("/register/verify", { pending_id, code });
   assert.equal(locked.status, 429);
   assert.match((await locked.json()).error, /cod nou/);
-  assert.equal(memberByUsername(body.username), undefined);
+  assert.equal(memberByPhone(body.phone), undefined);
 });
 
 test("A3: an expired code (10 min) is refused; an expired registration (30 min) is gone", async () => {
@@ -133,11 +133,11 @@ test("A3: max 3 codes per phone per hour (form re-submitted by its owner, or res
   const body = student();
   let pending_id;
   for (let i = 0; i < 3; i++) {
-    const r = await post("/register", { ...body, username: `${body.username}x${i}`, pending_id }, nextIp());
+    const r = await post("/register", { ...body, pending_id }, nextIp());
     assert.equal(r.status, 200, `send ${i + 1}`);
     pending_id = (await r.json()).pending_id;
   }
-  const fourth = await post("/register", { ...body, username: `${body.username}x4`, pending_id }, nextIp());
+  const fourth = await post("/register", { ...body, pending_id }, nextIp());
   assert.equal(fourth.status, 429);
   assert.match((await fourth.json()).error, /Prea multe coduri/);
 });
@@ -175,14 +175,14 @@ test("A3: gateway down while sending -> error, no pending row left behind", asyn
   assert.equal(db.prepare("SELECT COUNT(*) c FROM pending_registrations WHERE phone = ?").get(body.phone).c, 0);
 });
 
-test("A3: username/phone taken between step 1 and step 2 -> refused at verify, no duplicate", async () => {
+test("A3: phone taken between step 1 and step 2 -> refused at verify, no duplicate", async () => {
   const body = student();
   const { pending_id } = await (await post("/register", body, nextIp())).json();
   makeMembers(db, [{ key: "squat", role: "member" }]);
-  db.prepare("UPDATE members SET username = ? WHERE username LIKE 't-squat-%'").run(body.username);
+  db.prepare("UPDATE members SET phone = ? WHERE username LIKE 't-squat-%'").run(body.phone);
   const r = await post("/register/verify", { pending_id, code: codeFor(body.phone) });
   assert.equal(r.status, 400);
-  assert.ok((await r.json()).errors.username);
+  assert.ok((await r.json()).errors.phone);
 });
 
 test("A3: WhatsApp task reminders go only to verified phones (in-app always)", async () => {

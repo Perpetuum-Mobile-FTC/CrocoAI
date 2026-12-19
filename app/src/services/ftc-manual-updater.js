@@ -16,8 +16,7 @@ const { assertCan } = require("../domain/policy");
 const ftcDocs = require("./ftc-docs");
 const ftcPdf = require("./ftc-pdf-extract");
 const announcementsSvc = require("./announcements");
-const { whatsappPhone } = require("./members");
-const notifications = require("./notifications");
+const { deliver } = require("./delivery");
 const audience = require("./audience");
 const aiUsageSvc = require("./ai-usage");
 const waGateway = require("./wa-gateway"); // namespace import (not destructured) so tests can mock waGateway.sendWhatsApp
@@ -173,7 +172,7 @@ function deterministicSummary({ added, removed, changed }) {
 }
 
 async function buildAnnouncementMessage({ season, oldVersion, newVersion, added, removed, changed }) {
-  const header = `📘 Manualul FTC (${season}) a fost actualizat: ${oldVersion || "?"} → ${newVersion}.`;
+  const header = `Manualul FTC (${season}) a fost actualizat: ${oldVersion || "?"} → ${newVersion}.`;
   let body;
   if (aiConfigured()) {
     try {
@@ -207,9 +206,10 @@ async function deliverAnnouncement(message) {
   if (!waOk) {
     const prefixed = `⚠️ Nu am putut posta în grupul echipei pe WhatsApp - ${message}`;
     for (const l of audience.activeTeamLeaders()) {
-      const phone = whatsappPhone(l); // verified phones only (A3)
-      if (phone) await waGateway.sendWhatsApp(phone, prefixed);
-      notifications.create(l.id, "ftc_manual_update", "Manual FTC actualizat", message, "/documente?tab=regulament");
+      // In-app + push, or WhatsApp on a verified phone (A3) when the TL has no reachable app. The title carries the
+      // failure: on push alone the TL must still learn the team didn't get the group post.
+      await deliver(l.id, { type: "ftc_manual_update", title: "Manual FTC: postarea pe grup a eșuat", body: prefixed, link: "/documente?tab=regulament",
+        whatsappText: prefixed, waVia: "direct" });
     }
   }
 }

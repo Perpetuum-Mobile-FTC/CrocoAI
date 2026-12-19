@@ -1,0 +1,13 @@
+# gitleaks config for scripts/export-public.sh: default rules + known false positives
+# (inventory part keys/SKUs, a fake QR token in a test, CocoaPods checksums).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives"
+paths = [
+  '''app/knowledge/inventar/.*\.json''',
+  '''app/scripts/build-inventory-seed\.js''',
+  '''app/test/scan-page\.test\.js''',
+  '''mobile/ios/App/Podfile\.lock''',
+]

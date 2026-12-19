@@ -34,6 +34,8 @@ router.get("/template/:key", wrap((req, res) => {
       first_policies: "Declaratie-FIRST-POLICIES 2024-minor_si_major.pdf",
       consimtamant_participanti_majori: "Declaratie-consimtamant_participanti-majori-2024.pdf",
       consimtamant_imagine_majori: "Declaratie-consimtamant-prelucrare-imagine_majori-2024.pdf",
+      consimtamant_participanti_minori: "Declaratie-consimtamant-GDPR-participanti-minori.pdf",
+      consimtamant_imagine_minori: "Declaratie-consimtamant-IMAGINE-minori.pdf",
     };
     const fileName = PDF_FILES[type.key];
     if (!fileName) throw new DomainError("NOT_FOUND", "Șablon indisponibil.");

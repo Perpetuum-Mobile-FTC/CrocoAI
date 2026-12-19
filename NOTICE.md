@@ -38,6 +38,7 @@ covered by that license and belong to their owners. They are included only so th
 - `app/knowledge/regulament-intern.md`, `app/knowledge/anexe.md`: the internal rules of team Perpetuum Mobile,
   published by the team as an example. Adapt them for your own team.
 - `app/public/fonts/`: Rajdhani, SIL Open Font License 1.1.
+- `app/public/vendor/jsQR.js`: jsQR by Cosmo Wolfe, Apache License 2.0 (`app/public/vendor/jsQR.LICENSE.txt`).
 
 FIRST®, FIRST® Tech Challenge and Gracious Professionalism® are trademarks of FIRST®. This project is not
 affiliated with or endorsed by FIRST® or Nație Prin Educație.
