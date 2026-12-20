@@ -99,7 +99,7 @@ function upload(actor, memberId, typeKey, file, eventId) {
   `).run(memberId, typeKey, eventId || null, path.relative(DOCS_DIR, filePath), file.originalname, file.mimetype, file.size);
 
   const body = `${db.prepare("SELECT full_name FROM members WHERE id=?").get(memberId).full_name} a încărcat ${getType(typeKey).title}`;
-  for (const id of audience.leaderIds()) notifications.create(id, "document_uploaded", "Document încărcat", body, "/documente");
+  for (const id of audience.leaderIds()) notifications.create(id, "document_uploaded", "Document încărcat", body, "/echipa?documente=de_verificat");
 
   return db.prepare("SELECT * FROM member_documents WHERE id = ?").get(info.lastInsertRowid);
 }
@@ -209,11 +209,10 @@ function destroyMedicalOfLeftMembers() {
   return { destroyed: files.length, orphans_removed: orphans, file_failures: failures };
 }
 
-// LEADERS matrix: members x document types, with status (and "lipsă" filter done client-side).
-function matrix(actor) {
-  assertCan(actor, "documents.review");
-  const members = db.prepare("SELECT * FROM members WHERE status != 'iesit'").all();
-  return members.map((m) => ({
+// One member's required documents with the review fields (a matrix row). `can_open` is decided per document by
+// policy documents.view_file (someone else's medical sheet: TL / mentor only).
+function matrixRow(actor, m) {
+  return {
     member_id: m.id,
     name: m.full_name,
     documents: myStatus(actor, m.id).map((d) => ({
@@ -226,7 +225,37 @@ function matrix(actor) {
       uploaded_at: d.document ? d.document.uploaded_at : null,
       review_note: d.document ? d.document.review_note : null,
     })),
-  }));
+  };
 }
 
-module.exports = { DOCS_DIR, listTypes, getType, requiredFor, myStatus, upload, review, authorizedFilePath, recordRegulamentAcceptance, matrix, destroyMedicalRows, removeFiles, destroyMedicalOfLeftMembers };
+// LEADERS matrix: members x document types, with status (and "lipsă" filter done client-side).
+function matrix(actor) {
+  assertCan(actor, "documents.review");
+  return db.prepare("SELECT * FROM members WHERE status != 'iesit'").all().map((m) => matrixRow(actor, m));
+}
+
+// One row of the matrix (the Documente section of a member's card on Echipă). Same rule as the matrix
+// (documents.review); a member who left has no documents to review (the medical sheet is destroyed, Art. 41.8).
+function memberDocuments(actor, memberId) {
+  assertCan(actor, "documents.review");
+  const m = db.prepare("SELECT * FROM members WHERE id = ?").get(memberId);
+  if (!m) throw new DomainError("NOT_FOUND", "Membru negăsit.");
+  if (m.status === "iesit") return { member_id: m.id, name: m.full_name, documents: [], left: true };
+  return matrixRow(actor, m);
+}
+
+// Per-member counts for the Echipă list (filter / sort / pill): same people and same permission as the matrix.
+// `state` = what needs attention first: respins > lipsa > de_verificat (uploaded, waiting for review) > complet.
+function summarize(documents) {
+  const c = { lipsa: 0, incarcat: 0, aprobat: 0, respins: 0 };
+  for (const d of documents) c[d.status] = (c[d.status] || 0) + 1;
+  const total = documents.length;
+  const state = c.respins ? "respins" : c.lipsa ? "lipsa" : c.incarcat ? "de_verificat" : "complet";
+  return { total, lipsa: c.lipsa, de_verificat: c.incarcat, aprobat: c.aprobat, respins: c.respins, state };
+}
+function summary(actor) {
+  assertCan(actor, "documents.review");
+  return matrix(actor).map((r) => ({ member_id: r.member_id, ...summarize(r.documents) }));
+}
+
+module.exports = { DOCS_DIR, listTypes, getType, requiredFor, myStatus, upload, review, authorizedFilePath, recordRegulamentAcceptance, matrix, memberDocuments, summary, summarize, destroyMedicalRows, removeFiles, destroyMedicalOfLeftMembers };

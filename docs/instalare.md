@@ -52,7 +52,9 @@ The gateway must expose these endpoints, which CrocoAI calls:
 
 | Endpoint | Body / result |
 |---|---|
-| `POST /send` | `{ to, text }`. `to` is digits (`407...`) or a group id (`...@g.us`) |
+| `POST /send` | `{ to, text, quotedMsgId?, source: "crocoai" }`. `to` is digits (`407...`) or a group id (`...@g.us`); `quotedMsgId` is the message the answer quotes |
+| `POST /ack` | `{ msgId, on }`. `on: true` puts 👀 on the message and shows "typing…", `on: false` removes them. Optional: a failure is only logged |
+| `POST /pin` | `{ to, msgId? \| query? \| beforeId?, days: 1 \| 7 \| 30 \| 0, unpin? }`. `days: 0` = no end date; 422 when WhatsApp refuses it |
 | `GET /resolve/:number` | `{ wid }`, or `{ wid: null }` / 404 if the number is not on WhatsApp; 503 when the gateway is not connected |
 | `GET /groups` | `[{ id, name }]` for the groups the number is in |
 | `POST /group/participants` | `{ groupId, phone, action: "add" \| "remove" }` → `{ ok, code, message }` |
@@ -67,8 +69,10 @@ The gateway must also forward incoming messages to CrocoAI:
   `{ msgId, from, pushName, text, isGroup, groupId, groupName, mentioned, quotedFromMe, hasMedia, mediaType }`.
 - `POST /wa/media` for photos and documents sent to the bot, with
   `{ msgId, from, groupId, mediaType, mimetype, filename, caption, data }`, where `data` is base64.
+- `POST /wa/sent` (optional) for messages another program sent from the same number, so the assistant knows what the
+  person received.
 
-Both routes reject requests coming through Cloudflare (`cf-connecting-ip`), so they are reachable only on the
+These routes reject requests coming through Cloudflare (`cf-connecting-ip`), so they are reachable only on the
 internal network.
 
 Without a gateway the platform still works, but notifications are only shown in the app.

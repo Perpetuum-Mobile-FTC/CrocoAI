@@ -1,85 +1,12 @@
 import { api } from "../api.js";
-import { esc, fmtSeen, loadingHtml, errorHtml, emptyHtml, toast, openModal, confirmDialog, busyOnClick, fileField, showOneTimePassword } from "../ui.js";
-import { can, ROLE_NAMES } from "../app.js";
-import { DEPT_LABELS, STATUS_LABELS } from "./membri-labels.js";
+import { esc, toast, openModal, busyOnClick, fileField, showOneTimePassword } from "../ui.js";
+import { ROLE_NAMES } from "../app.js";
+import { DEPT_LABELS } from "./membri-labels.js";
 
-// Sub-modules: membri-cereri.js (applications), membri-profil.js (member profile), membri-labels.js.
-export { mountMembruProfil } from "./membri-profil.js";
-
-export async function mountMembri(container) {
-  const isLeader = can("members.manage");
-  container.innerHTML = `
-    <div class="container">
-      <div class="page-header">
-        <h1>Membri</h1>
-        ${isLeader ? `<div class="page-header-actions">
-          <button class="btn btn-ghost" id="import-btn">Import CSV/vCard</button>
-          <button class="btn btn-ghost" id="start-onboarding-btn">+ Voluntar nou (onboarding)</button>
-          <button class="btn" id="add-member-btn">+ Membru nou</button>
-        </div>` : ""}
-      </div>
-      <div id="tab-membri">
-        <input class="input" id="member-search" aria-label="Caută după nume" placeholder="Caută după nume…" style="margin-bottom:12px">
-        <div class="filters" id="member-filters">
-          <select class="input" id="filter-role" aria-label="Filtru rol"><option value="">Toate rolurile</option>${Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
-          <select class="input" id="filter-dept" aria-label="Filtru departament"><option value="">Toate departamentele</option>${Object.entries(DEPT_LABELS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
-          <select class="input" id="filter-status" aria-label="Filtru status"><option value="">Toate statusurile</option>${Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
-        </div>
-        ${isLeader ? `<div class="page-header-actions" style="margin-bottom:10px"><button class="btn btn-ghost btn-small" id="bulk-completion-btn">Trimite link de completare — toți cu date lipsă</button></div>` : ""}
-        <div id="member-list">${loadingHtml()}</div>
-      </div>
-    </div>`;
-
-  const listEl = document.getElementById("member-list");
-  let members = [];
-  let missingById = new Map();
-  try {
-    const [membersRes, missingRes] = await Promise.allSettled([
-      api.get("/api/members"),
-      isLeader ? api.get("/api/members/missing-data") : Promise.resolve([]),
-    ]);
-    if (membersRes.status !== "fulfilled") throw membersRes.reason;
-    members = membersRes.value;
-    if (missingRes.status === "fulfilled") missingById = new Map(missingRes.value.map((r) => [r.id, r]));
-  } catch (e) { listEl.innerHTML = errorHtml(e); return; }
-
-  function applyFilters() {
-    const q = document.getElementById("member-search").value.trim().toLowerCase();
-    const role = document.getElementById("filter-role").value;
-    const dept = document.getElementById("filter-dept").value;
-    const status = document.getElementById("filter-status").value;
-    const filtered = members.filter((m) =>
-      (!q || m.name.toLowerCase().includes(q)) &&
-      (!role || m.role === role) &&
-      (!dept || m.department === dept) &&
-      (!status || m.status === status)
-    );
-    renderList(listEl, filtered, missingById, isLeader);
-  }
-  ["member-search"].forEach((id) => document.getElementById(id).addEventListener("input", applyFilters));
-  ["filter-role", "filter-dept", "filter-status"].forEach((id) => document.getElementById(id).addEventListener("change", applyFilters));
-  applyFilters();
-
-  if (isLeader) {
-    document.getElementById("add-member-btn").addEventListener("click", () => openAddMemberModal(() => mountMembri(container)));
-    document.getElementById("import-btn").addEventListener("click", () => openImportModal(() => mountMembri(container)));
-    document.getElementById("start-onboarding-btn").addEventListener("click", () => openStartOnboardingModal(members, () => mountMembri(container)));
-    busyOnClick(document.getElementById("bulk-completion-btn"), async () => {
-      const ids = [...missingById.keys()];
-      if (!ids.length) { toast("Niciun membru cu date lipsă.", "info"); return; }
-      if (!(await confirmDialog(`Trimiți link de completare către ${ids.length} membri cu date lipsă? Mesajele se trimit la interval de 20s.`))) return;
-      try {
-        const res = await api.post("/api/completion-links/bulk", { member_ids: ids });
-        const queued = res.filter((r) => r.queued).length;
-        const manual = res.filter((r) => !r.queued);
-        toast(`${queued} linkuri puse în coadă pe WhatsApp.${manual.length ? ` ${manual.length} fără telefon — trimite-le manual.` : ""}`, "success");
-      } catch (e) { toast(e.message, "error"); }
-    });
-  }
-}
+// Dialogs of the leaders' tools on Echipă (js/pages/echipa.js): new member, CSV/vCard import, new volunteer (onboarding).
 
 // ─── Onboarding (Art. 14, 43) ───
-function openStartOnboardingModal(members, onSaved) {
+export function openStartOnboardingModal(members, onSaved) {
   const buddyOptions = members.filter((m) => m.status === "activ").map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("");
   const modal = openModal(`
     <h3>Voluntar nou — pornește integrarea</h3>
@@ -112,43 +39,7 @@ function openStartOnboardingModal(members, onSaved) {
   });
 }
 
-function renderList(listEl, members, missingById, isLeader) {
-  if (!members.length) { listEl.innerHTML = emptyHtml("Niciun membru găsit."); return; }
-  missingById = missingById || new Map();
-  members.sort((a, b) => a.name.localeCompare(b.name, "ro"));
-  listEl.innerHTML = `<div class="card"><div class="list">
-    ${members.map((m) => `
-      <div class="list-item ${m.status !== "activ" ? "member-inactive" : ""}" data-member-row="${m.id}">
-        <a href="/membri/${m.id}" data-link class="list-item-main">
-          <div class="avatar">${esc(m.name.slice(0, 1).toUpperCase())}</div>
-          <div>
-            <strong>${esc(m.name)}</strong>
-            <div class="muted small">${esc(ROLE_NAMES[m.role] || m.role)}${m.department ? " · " + esc(DEPT_LABELS[m.department] || m.department) : ""}</div>
-            ${"last_seen_at" in m ? `<div class="muted small">${esc(fmtSeen(m.last_seen_at))}</div>` : ""}
-          </div>
-        </a>
-        <div class="list-item-meta">
-          ${missingById.has(m.id) ? `<span class="badge badge-warn" >Date incomplete</span>` : ""}
-          <span class="badge ${m.status !== "activ" ? "badge-warn" : ""}">${esc(STATUS_LABELS[m.status] || m.status)}</span>
-          ${isLeader && missingById.has(m.id) ? `<button class="btn btn-small btn-ghost" data-send-link="${m.id}">Trimite link</button>` : ""}
-        </div>
-      </div>`).join("")}
-  </div></div>`;
-
-  if (isLeader) {
-    listEl.querySelectorAll("[data-send-link]").forEach((btn) => {
-      busyOnClick(btn, async () => {
-        try {
-          const [res] = await api.post("/api/completion-links/bulk", { member_ids: [Number(btn.dataset.sendLink)] });
-          if (res && res.queued) toast("Link trimis — se pune în coadă pe WhatsApp.", "success");
-          else toast(`Membrul nu are telefon înregistrat. Link: ${res ? res.url : ""}`, "warning");
-        } catch (e) { toast(e.message, "error"); }
-      });
-    });
-  }
-}
-
-function openAddMemberModal(onSaved) {
+export function openAddMemberModal(onSaved) {
   const modal = openModal(`
     <h3>Membru nou</h3>
     <div class="form">
@@ -179,7 +70,7 @@ function openAddMemberModal(onSaved) {
   });
 }
 
-function openImportModal(onSaved) {
+export function openImportModal(onSaved) {
   const modal = openModal(`
     <h3>Import membri (CSV/vCard)</h3>
     <p class="muted small">Fișier CSV cu coloane: name, phone, email — sau fișier .vcf.</p>

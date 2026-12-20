@@ -51,4 +51,8 @@ function toUtcIso(value) {
   return Number.isNaN(ms) || !/^\d{4}-\d{2}-\d{2}T/.test(s) ? null : new Date(ms).toISOString();
 }
 
-module.exports = { TZ, bucharestOffsetMin, bucharestToUtcMs, utcToBucharest, bucharestDayStartIso, addDays, toUtcIso };
+const WEEKDAYS = ["duminică", "luni", "marți", "miercuri", "joi", "vineri", "sâmbătă"];
+// "YYYY-MM-DD" -> „luni”
+function weekday(date) { return WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]; }
+
+module.exports = { WEEKDAYS, weekday, TZ, bucharestOffsetMin, bucharestToUtcMs, utcToBucharest, bucharestDayStartIso, addDays, toUtcIso };

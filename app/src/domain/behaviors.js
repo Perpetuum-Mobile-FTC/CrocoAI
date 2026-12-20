@@ -6,6 +6,17 @@ const GROUPS = { general: "Generale", robotica: "Robotică" };
 const NOTE_MAX = 500;
 // Art. 29.4: every N negative behaviours in a season, the member makes a TikTok for the team.
 const TIKTOK_EVERY = 5;
+// Art. 29.5-29.10 (regulament v1.2) apply from this day; before it, recording works as it did.
+const RULES_FROM = "2027-01-16";
+// Art. 29.6, negatives in a season: a talk with the department head, a verbal warning, a written one to analyse.
+const TALK_AT = 3;
+const TALK_DAYS = 7;
+const VERBAL_AT = 10;
+const REMEDY_DAYS = 30;
+const WRITTEN_AT = 15;
+const CONTEST_WORKDAYS = 5; // Art. 29.9
+// contest_status of a row that does not count: being analysed, or cancelled.
+const NOT_COUNTED = ["deschisa", "la_mentor", "admisa"];
 
 const CATALOG = [
   { key: "participa_activ", type: "pozitiv", group: "general", icon: "hand", label: "Participă activ la ședințe" },
@@ -31,6 +42,7 @@ const CATALOG = [
   { key: "sarcini_nefacute", type: "negativ", group: "general", icon: "clipboard", label: "Nu își face sarcinile la timp" },
   { key: "limbaj", type: "negativ", group: "general", icon: "message-x", label: "Limbaj sau atitudine nepotrivită", article: "Art. 24.2" },
   { key: "nu_colaboreaza", type: "negativ", group: "general", icon: "construction", label: "Nu colaborează cu echipa" },
+  { key: "comentariu_decizie", type: "negativ", group: "general", icon: "megaphone", label: "Comentează pe grup o decizie finală", article: "Art. 29.8", from_rules: true },
   { key: "altul_negativ", type: "negativ", group: "general", icon: "alert-circle", label: "Altceva de îmbunătățit", needs_note: true },
 
   { key: "rob_fara_protectie", type: "negativ", group: "robotica", icon: "shield-off", label: "Fără echipament de protecție", article: "Art. 36.2" },
@@ -44,4 +56,9 @@ const CATALOG = [
 
 const BY_KEY = new Map(CATALOG.map((b) => [b.key, b]));
 
-module.exports = { TYPES, GROUPS, NOTE_MAX, TIKTOK_EVERY, CATALOG, get: (key) => BY_KEY.get(key) || null };
+module.exports = {
+  TYPES, GROUPS, NOTE_MAX, TIKTOK_EVERY, RULES_FROM, TALK_AT, TALK_DAYS, VERBAL_AT, REMEDY_DAYS, WRITTEN_AT, CONTEST_WORKDAYS, NOT_COUNTED,
+  CATALOG, get: (key) => BY_KEY.get(key) || null,
+  // day = "YYYY-MM-DD" in Romania. Reads the exported value, so the tests can move it.
+  rulesActive: (day) => day >= module.exports.RULES_FROM,
+};

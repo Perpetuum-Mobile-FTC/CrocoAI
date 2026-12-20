@@ -1,5 +1,5 @@
-// Roluri în Departamentul Non-Tehnic (docs/design-roluri-nontehnic.md): Echipă → „Rolul meu” (members) and
-// Echipă → „Roluri Non-Tehnic” (head / TL / co-leader). Catalog, choices and every right come from the server.
+// Roluri în Departamentul Non-Tehnic (docs/design-roluri-nontehnic.md): panoul „Roluri Non-Tehnic” de pe Echipă - „Rolul meu”
+// (members) and the round board (head / TL / co-leader). Catalog, choices and every right come from the server.
 import { api } from "../api.js";
 import { esc, fmtDateTime, loadingHtml, errorHtml, emptyHtml, toast, openModal, confirmDialog, busyOnClick } from "../ui.js";
 import { icon } from "../icons.js";
@@ -30,7 +30,7 @@ function rosterHtml(teams) {
 
 // ─── Echipă → Rolul meu ───
 export async function mountRolulMeu(container) {
-  container.innerHTML = `<div class="container"><div class="page-header"><h1>Rolul meu</h1></div><div id="nt-me">${loadingHtml()}</div></div>`;
+  container.innerHTML = `<div class="container"><div class="page-header"><h3>Rolul meu</h3></div><div id="nt-me">${loadingHtml()}</div></div>`;
   const root = container.querySelector("#nt-me");
   let d;
   try { d = await api.get("/api/nontech-roles"); } catch (e) { root.innerHTML = errorHtml(e); return; }
@@ -128,7 +128,7 @@ function bindLeads(root, l) {
 
 // ─── Echipă → Roluri Non-Tehnic (head view) ───
 export async function mountRoluriSef(container) {
-  container.innerHTML = `<div class="container"><div class="page-header"><h1>Roluri Non-Tehnic</h1></div><div id="nt-board">${loadingHtml()}</div></div>`;
+  container.innerHTML = `<div class="container"><div class="page-header"><h3>Gestionează rolurile</h3></div><div id="nt-board">${loadingHtml()}</div></div>`;
   const root = container.querySelector("#nt-board");
   let b, cat;
   try { [b, cat] = await Promise.all([api.get("/api/nontech-roles/board"), api.get("/api/nontech-roles")]); } catch (e) { root.innerHTML = errorHtml(e); return; }

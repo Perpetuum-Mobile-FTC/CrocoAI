@@ -26,6 +26,16 @@ router.get("/matrix", wrap((req, res) => {
   res.json(documents.matrix(req.user));
 }));
 
+// Per-member counts (Echipă list) and one member's documents (Documente section of the member card).
+// Same permission as the matrix: documents.review. Both before the "/:typeKey/..." routes.
+router.get("/summary", wrap((req, res) => {
+  res.json(documents.summary(req.user));
+}));
+
+router.get("/member/:id", wrap((req, res) => {
+  res.json(documents.memberDocuments(req.user, req.params.id));
+}));
+
 // PDF (official templates, served as-is) or rendered HTML (anexe/forms, pre-filled).
 router.get("/template/:key", wrap((req, res) => {
   const type = documents.getType(req.params.key);

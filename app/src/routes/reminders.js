@@ -15,6 +15,19 @@ router.post("/", wrap((req, res) => {
   res.json(reminders.create(req.user, req.body));
 }));
 
+// Who may the caller set a group reminder for: ["tehnic"], ["tehnic","non-tehnic","echipa"], [] ...
+router.get("/audiences", wrap((req, res) => res.json(reminders.audiencesFor(req.user))));
+
+// { audience: "tehnic" | "non-tehnic" | "echipa", message, remind_at }
+router.post("/group", wrap((req, res) => {
+  res.json(reminders.createGroup(req.user, req.body));
+}));
+
+router.delete("/group/:id", wrap((req, res) => {
+  reminders.removeGroup(req.user, req.params.id);
+  res.json({ ok: true });
+}));
+
 router.delete("/:id", wrap((req, res) => {
   reminders.remove(req.user, req.params.id);
   res.json({ ok: true });

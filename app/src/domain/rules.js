@@ -167,6 +167,9 @@ function hasAttendanceDuty(member) {
   return !!member && !NO_ATTENDANCE_ROLES.includes(member.role || "member");
 }
 
+// Acasă: a deadline this many days away (0 = today, 1 = tomorrow) or already past is marked urgent on the number cards.
+const HOME_URGENT_DAYS = 1;
+
 // Art. 21.1: a motivation request says why (min length, so an empty / one-letter request isn't sent to the managers).
 const ABSENCE_REASON_MIN = 3;
 const ABSENCE_REASON_MAX = 1000;
@@ -325,6 +328,34 @@ const RETENTION = {
   sponsorContacts: { months: 24, status: "refuzat", article: "Art. 41.1" },
   // Lab schedule (services/lab-schedule.js): where a member planned to be is only useful for planning.
   labSchedule: { months: 6, article: "Art. 41.1" },
+  // Citirea nocturnă a grupurilor (services/wa-scan.js): ce a găsit AI-ul (text extras) + istoricul rulărilor. Ce s-a adăugat în
+  // platformă rămâne cu perioada lui; aici se șterge doar evidența citirii.
+  waScan: { days: 60, article: "Art. 41.1" },
+};
+
+// Citirea nocturnă a grupurilor WhatsApp (docs/design-citire-grupuri.md). Tot ce e prag/limită/oră stă aici.
+const WA_SCAN = {
+  runAt: "03:30", // Europe/Bucharest, după retenție (03:00) și fereastra de backup
+  digestAt: "08:00", // o singură notificare către TL + Co-Leader, dacă s-a găsit ceva
+  defaultModel: "claude-haiku-5-5", // suprascris de env WA_SCAN_MODEL; doar furnizorii Claude îl folosesc (rezervele își au modelul lor)
+  firstLookbackHours: 24, // grup citit prima dată
+  maxLookbackHours: 72, // niciodată mai vechi de atât, chiar dacă cursorul e mai vechi (datele relative „mâine” își pierd sensul)
+  maxInputChars: 12000, // mesajele unui grup pe un apel; restul rămân pentru noaptea următoare (cursorul avansează doar până la ultimul citit)
+  maxMessageChars: 500,
+  maxItemsPerGroup: 8,
+  maxOutputTokens: 1500,
+  contextItems: 15, // câte elemente existente pe tip se arată modelului ca să nu le repete
+  maxRunsPerDay: 3, // rularea de la 03:30 + cel mult 2 reîncercări (doar pentru grupurile eșuate)
+  retryAfterMin: 30,
+  staleRunMin: 30, // o rulare „în curs” mai veche de atât a fost întreruptă (repornire)
+  horizonDays: 400, // o dată mai îndepărtată de atât nu e plauzibilă
+  // Mesaje banale: nicio linie cu cel puțin `minWords` cuvinte și niciun link -> fără apel AI.
+  trivial: { minWords: 3, minChars: 30 },
+  // Teme care nu se extrag niciodată (sănătate, familie, conflict, disciplină): plasă de siguranță în cod, peste prompt.
+  // Cuvinte întregi, fără diacritice, litere mici.
+  sensitive: /\b(boala|bolnav\w*|spital\w*|doctor\w*|medicament\w*|diagnostic\w*|depresi\w*|anxietate|deces\w*|decedat\w*|inmormant\w*|cearta|certat\w*|conflict\w*|sanctiun\w*|mustrar\w*|exmatricul\w*|avertisment\w*|abuz\w*|divort\w*)\b/,
+  // Linkuri care nu intră niciodată în Resurse (invitații de grup, scurtătoare de conversație).
+  blockedHosts: ["chat.whatsapp.com", "wa.me", "api.whatsapp.com"],
 };
 
 // ── Caiet de inginerie + Outreach (docs/design-caiet-outreach.md) — FTC Competition Manual 2026-27, section 6 ──
@@ -566,6 +597,7 @@ module.exports = {
   PUSH_ANDROID_STALE_MS,
   PUSH_DEVICE_IDLE_MS,
   RETENTION,
+  WA_SCAN,
   MEDICAL_DESTRUCTION,
   PASSWORD_MIN,
   PASSWORD_MAX,
@@ -622,6 +654,7 @@ module.exports = {
   NO_ATTENDANCE_ROLES,
   hasAttendanceDuty,
   ABSENCE_REASON_MIN,
+  HOME_URGENT_DAYS,
   ABSENCE_REASON_MAX,
   absenceReasonError,
   isMinor,

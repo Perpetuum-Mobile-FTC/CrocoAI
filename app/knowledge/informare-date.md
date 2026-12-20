@@ -1,4 +1,4 @@
-<!-- versiune: 1.1 | data: 2026-12-17 -->
+<!-- versiune: 1.2 | data: 2026-12-20 -->
 # Informare privind prelucrarea datelor cu caracter personal
 
 ## Cine prelucrează datele (operator)
@@ -16,7 +16,7 @@ Team Leader-ul echipei (Art. 41.2 din Regulamentul intern).
 - Fotografiile și videoclipurile echipei (cu acordul din Anexa 13, Art. 59).
 - **Înregistrările audio ale ședințelor** și transcrierea lor, folosite pentru redactarea procesului-verbal.
 - **Conversațiile cu asistentul AI** („crocodilul”) pe WhatsApp și în chat-ul din platformă, precum și
-  mesajele din grupurile WhatsApp urmărite de echipă.
+  mesajele din grupurile WhatsApp urmărite de echipă (vezi „Citirea automată a grupurilor”).
 - Date tehnice minime: momentul ultimei autentificări, consumul asistentului AI (număr de mesaje, cost),
   fără conținutul conversațiilor.
 
@@ -24,6 +24,13 @@ Team Leader-ul echipei (Art. 41.2 din Regulamentul intern).
 
 Organizarea activității echipei, comunicarea internă, participarea la competiții FTC și
 asigurarea siguranței membrilor (Art. 58 din Regulamentul intern).
+
+## Citirea automată a grupurilor de WhatsApp
+
+Mesajele noi din grupurile WhatsApp urmărite sunt citite automat o dată pe noapte de un model AI (Anthropic sau,
+ca rezervă, Qwen ori Groq), doar pentru a găsi evenimente, sarcini, linkuri, contacte și sponsori. Telefoanele și
+emailurile se scot înainte. Liderii pot anula ce s-a adăugat, iar evidența se șterge după 60 de zile. În grupuri pot
+scrie și persoane din afara echipei (Art. 41.10 din Regulamentul intern).
 
 ## Temeiul prelucrării
 
@@ -39,9 +46,11 @@ mentorilor; **fișa medicală este vizibilă doar Team Leader-ului și mentorilo
 ## Furnizori care prelucrează date în numele echipei
 
 - **Anthropic** (modelul Claude) — răspunsurile asistentului AI: mesajul trimis și datele din platformă
-  necesare răspunsului.
-- **Groq** — transcrierea înregistrărilor audio ale ședințelor și, ca rezervă, răspunsurile asistentului AI.
-- **Server Qwen** (ai.emoldovan.ro, administrat de fondatorul platformei) — rezervă pentru asistentul AI.
+  necesare răspunsului; citirea automată a grupurilor de WhatsApp.
+- **Groq** — transcrierea înregistrărilor audio ale ședințelor și, ca rezervă, răspunsurile asistentului AI
+  și citirea automată a grupurilor.
+- **Server Qwen** (ai.emoldovan.ro, administrat de fondatorul platformei) — rezervă pentru asistentul AI și pentru
+  citirea automată a grupurilor.
 - **WhatsApp / Meta**, prin gateway-ul propriu al echipei — mesajele WhatsApp (remindere, coduri,
   anunțuri, conversații cu asistentul).
 - **Google** — copiile de siguranță **criptate** (Google Drive) și, când se folosește, linkul Google Meet
@@ -60,6 +69,7 @@ Pe un server propriu al echipei, cu copii de siguranță criptate.
 - Înscrierile începute și neconfirmate cu codul WhatsApp: se șterg la expirare.
 - Conversațiile cu asistentul AI (WhatsApp și chat-ul din platformă), jurnalul mesajelor WhatsApp și
   semnalările automate ale asistentului: se șterg după **90 de zile** (rămân doar totalurile de consum, fără conținut).
+- Evidența citirii automate a grupurilor: se șterge după **60 de zile**.
 - Înregistrările audio ale ședințelor: se șterg la **30 de zile** după aprobarea procesului-verbal;
   transcrierea rămâne împreună cu procesul-verbal.
 - Comportamentele: se șterg după **3 ani** (perioada pentru sancțiuni din Art. 49.2). Le văd membrul, Team Leader-ul,

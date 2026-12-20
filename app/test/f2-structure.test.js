@@ -25,7 +25,7 @@ test("module sizes: meetings split, membri split", () => {
   for (const f of ["meetings.js", "meeting-core.js", "meeting-schedule.js", "meeting-minutes.js"]) {
     assert.ok(lines(`src/services/${f}`) < 400, f);
   }
-  for (const f of ["membri.js", "membri-profil.js", "membri-cereri.js"]) {
+  for (const f of ["membri.js", "membri-profil.js", "membri-dialoguri.js", "membri-cereri.js", "echipa.js"]) {
     assert.ok(lines(`public/js/pages/${f}`) < 600, f);
   }
 });

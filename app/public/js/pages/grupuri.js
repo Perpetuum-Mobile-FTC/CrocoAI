@@ -12,7 +12,7 @@ export async function mountGrupuri(container) {
   let depts = [];
   try { depts = (await api.get("/api/groups/departments")).departments; } catch { /* no "+ Grup nou" button */ }
   container.innerHTML = `<div class="container">
-    <div class="page-header"><h1>Grupuri</h1>${depts.length ? `<button class="btn" id="new-group-btn">+ Grup nou</button>` : ""}</div>
+    ${depts.length ? `<div class="page-header-actions"><button class="btn" id="new-group-btn">+ Grup nou</button></div>` : ""}
     <div id="group-list">${loadingHtml()}</div></div>`;
   let members = [];
   try { members = (await api.get("/api/members")).filter((m) => m.status === "activ"); } catch (e) { toast(`Nu am putut încărca membrii: ${e.message}`, "error"); }

@@ -63,16 +63,19 @@ function create(actor, data) {
 
 // Unchecked insert/update/delete: for services that authorize themselves (meetings.schedule uses the
 // audience rule of policy.js, design-sedinte-v3.md §1).
-function insertEvent(createdBy, data) {
+// `noReminders`: the 24 h / 1 h reminders (WhatsApp group + in-app) never fire for this event - used by the nightly group
+// reading (docs/design-citire-grupuri.md); a later edit of the start time re-arms them (patchEvent).
+function insertEvent(createdBy, data, { noReminders = false } = {}) {
   const { title, location, start_time, end_time, type, recurrence, recurrence_until, competition_level } = data || {};
   if (!title || !start_time) throw new DomainError("INVALID", "Titlu și dată obligatorii.");
   const finalType = VALID_TYPES.includes(type) ? type : "eveniment";
   const level = rules.resolveCompetitionLevel(finalType, competition_level); // Art. 22.1 / 22.2
   const info = db.prepare(`
-    INSERT INTO events (title, location, start_time, end_time, type, recurrence, recurrence_until, created_by, competition_level)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO events (title, location, start_time, end_time, type, recurrence, recurrence_until, created_by, competition_level, reminded_24h, reminded_1h)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(title.trim(), location || null, start_time, end_time || null, finalType,
-    recurrence === "weekly" ? "weekly" : null, recurrence === "weekly" ? (recurrence_until || null) : null, createdBy, level);
+    recurrence === "weekly" ? "weekly" : null, recurrence === "weekly" ? (recurrence_until || null) : null, createdBy, level,
+    noReminders ? 1 : 0, noReminders ? 1 : 0);
   const event = db.prepare("SELECT * FROM events WHERE id = ?").get(info.lastInsertRowid);
   generateRecurrenceSessions(event);
   return event;

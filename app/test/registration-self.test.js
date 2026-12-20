@@ -6,6 +6,7 @@ const env = initEnv("registration_self");
 process.env.OTP_MAX_GLOBAL_HOUR = "1000"; // this file registers far more than 60 accounts in an hour
 const { server } = require("../server");
 const db = require("../src/db");
+const regulamentVersion = require("../src/services/regulament").version();
 
 let BASE, M, ipN = 0, seq = 0;
 const nextIp = () => { ipN++; return `10.9.${Math.floor(ipN / 250)}.${ipN % 250}`; };
@@ -196,18 +197,19 @@ test("Art. 72.3: no regulament box -> refused; ticked -> approved Anexa 6 withou
   const m = memberBy(body.phone);
   const a = db.prepare("SELECT * FROM applications WHERE created_member_id = ?").get(m.id);
   assert.ok(a.regulament_ack_at);
-  assert.equal(a.regulament_version, "1.0");
+  assert.equal(a.regulament_version, regulamentVersion);
   const doc = db.prepare("SELECT * FROM member_documents WHERE member_id = ? AND type_key = 'anexa6_regulament'").get(m.id);
   assert.equal(doc.status, "aprobat");
   assert.equal(doc.file_path, null);
-  assert.match(doc.review_note, /Art\. 72\.3.*v1\.0/);
+  assert.match(doc.review_note, /Art\. 72\.3/);
+  assert.ok(doc.review_note.includes(`v${regulamentVersion}`));
 });
 
 test("Art. 72.3: GET /api/public/regulament serves the text and version without login", async () => {
   const res = await fetch(`${BASE}/api/public/regulament`);
   assert.equal(res.status, 200);
   const d = await res.json();
-  assert.equal(d.version, "1.0");
+  assert.equal(d.version, regulamentVersion);
   assert.match(d.content, /Art\. 72 — Acceptarea regulamentului/);
   assert.doesNotMatch(d.content, /Vendorizat/);
 });

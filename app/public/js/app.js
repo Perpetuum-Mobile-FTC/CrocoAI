@@ -6,27 +6,23 @@ import { SECTIONS, visibleSections, visibleTabs, activeTab, bottomKeys, sectionF
 
 import { mountAcasa } from "./pages/acasa.js";
 import { mountAnunturi } from "./pages/anunturi.js";
-import { mountComportamente } from "./pages/comportamente.js";
-import { mountRolulMeu, mountRoluriSef } from "./pages/roluri.js";
 import { mountPrezenta, mountPrezentaSesiune } from "./pages/prezenta.js";
-import { mountMembri, mountMembruProfil } from "./pages/membri.js";
-import { mountCereri, loadCereriBadge } from "./pages/membri-cereri.js";
+import { mountEchipa } from "./pages/echipa.js";
+import { mountMembruProfil } from "./pages/membri-profil.js";
 import { mountDocumente } from "./pages/documente.js";
-import { mountRegulament } from "./pages/regulament.js";
-import { mountTaskuri } from "./pages/taskuri.js";
+import { mountRegulament, mountManualFtc } from "./pages/regulament.js";
+import { documenteTarget } from "./legacy-urls.js";
 import { mountCalendar } from "./pages/calendar.js";
 import { mountChat } from "./pages/chat.js";
-import { mountAdmin, mountCereriRol, mountTermene } from "./pages/admin.js";
+import { mountAdmin } from "./pages/admin.js";
 import { mountSedinte } from "./pages/sedinte.js";
 import { mountPoze } from "./pages/poze.js";
-import { mountResurse } from "./pages/resurse.js";
-import { mountGrupuri } from "./pages/grupuri.js";
-import { mountTeme, mountTema } from "./pages/teme.js";
+import { mountDeFacut } from "./pages/de-facut.js";
 import { mountScan } from "./pages/scan.js";
 import { mountScaneaza } from "./pages/scaneaza.js";
 import { mountInventarStoc, mountInventarNecesar } from "./pages/inventar.js";
 import { mountInventarCumparat, mountInventarPoza } from "./pages/inventar-cumparat.js";
-import { mountCaiet, mountCaietEntry } from "./pages/caiet.js";
+import { mountCaiet } from "./pages/caiet.js";
 import { mountOutreachEvents, mountOutreachContacts } from "./pages/outreach.js";
 import { mountSponsori } from "./pages/outreach-sponsori.js";
 import { mountPortofoliuPlan, mountPortofoliuVersiuni, mountPortofoliuInterviu } from "./pages/portofoliu.js";
@@ -260,15 +256,6 @@ function wireGlobalHelpers() {
 const TAB_MOUNTS = {
   "sedinte/sedinte": (c, id) => mountSedinte(c, id),
   "sedinte/prezenta": (c) => mountPrezenta(c),
-  "teme/teme": (c) => mountTeme(c),
-  "teme/taskuri": (c) => mountTaskuri(c),
-  "echipa/membri": (c) => mountParts(c, [{ show: can("members.manage"), mount: mountCereriIfAny }, { show: true, mount: mountMembri }]),
-  "echipa/grupuri": (c) => mountGrupuri(c),
-  "echipa/comportamente": (c) => mountComportamente(c),
-  "echipa/roluri": (c) => mountParts(c, [{ show: can("nontech_roles.choose"), mount: mountRolulMeu }, { show: can("nontech_roles.manage"), mount: mountRoluriSef }]),
-  "documente/documente": (c) => mountDocumente(c),
-  "documente/regulament": (c) => mountRegulament(c, location.hash),
-  "documente/resurse": (c) => mountResurse(c),
   "outreach/evenimente": (c) => mountOutreachEvents(c),
   "outreach/contacte": (c) => mountOutreachContacts(c),
   "outreach/sponsori": (c) => mountSponsori(c),
@@ -276,8 +263,7 @@ const TAB_MOUNTS = {
   "outreach/poze": (c) => mountPoze(c),
   "tehnic/robot": (c) => mountTehnicRobot(c),
   "tehnic/simulari": (c) => mountTehnicSimulari(c),
-  "admin/admin": (c) => mountParts(c, [{ show: can("members.manage"), mount: mountAdmin }, { show: can("members.manage"), mount: mountCereriRol },
-    { show: can("deadlines.manage"), mount: mountTermene }]),
+  "admin/admin": (c) => mountAdmin(c), // De aprobat + Termene + Membri + tools on one page (pages/admin.js)
   "admin/statistici": (c) => mountStatistici(c),
   "inventar/stoc": (c) => mountInventarStoc(c),
   "inventar/de-cumparat": (c) => mountParts(c, [{ show: true, mount: mountInventarNecesar }, { show: true, mount: mountInventarCumparat }]),
@@ -297,14 +283,6 @@ function mountParts(container, parts) {
   return Promise.all(shown.map((p, i) => p.mount(container.querySelector(`[data-part="${i}"]`))));
 }
 
-// Cereri de înscriere on top of Membri, only while some are pending.
-async function mountCereriIfAny(c) {
-  try {
-    const { count } = await api.get("/api/applications/pending-count");
-    if (count > 0) return mountCereri(c);
-  } catch (e) { /* the Membri list below still loads */ }
-}
-
 // /<section>?tab=<tab>: a tab bar (only if more than one tab is visible) + the tab's page.
 function mountSection(container, key, detailId) {
   const section = SECTIONS.find((s) => s.key === key);
@@ -312,8 +290,7 @@ function mountSection(container, key, detailId) {
   // A meeting link for someone without the Ședințe section (an invited member, an approved PV): the meeting page on
   // its own - the server decides what they may see (meetings.get), never the Prezență tab instead.
   if (detailId && !tabs.some((t) => t.key === "sedinte")) return mountSedinte(container, detailId, { standalone: true });
-  // Old links (notifications, Acasă) pointed at /echipa?tab=membri#cereri.
-  const requested = detailId ? "sedinte" : key === "echipa" && location.hash === "#cereri" ? "cereri" : new URLSearchParams(location.search).get("tab");
+  const requested = detailId ? "sedinte" : new URLSearchParams(location.search).get("tab");
   // A tab that moved to another section (Postări, Poze; 2026-12-19): same URL params, new section.
   const moved = section.moved && section.moved[requested];
   if (moved) {
@@ -329,10 +306,20 @@ function mountSection(container, key, detailId) {
     return;
   }
   container.innerHTML = `${tabs.length > 1 ? `<div class="container section-tabs-wrap"><nav class="tabs section-tabs">
-      ${tabs.map((t) => `<a href="${section.path}?tab=${t.key}" data-link data-section-tab="${t.key}" class="tab-btn ${t.key === tab ? "active" : ""}"${t.key === tab ? ' aria-current="page"' : ""}>${esc(t.label)}${t.key === "membri" && can("members.manage") ? ` <span id="cereri-badge" class="badge badge-warn hidden"></span>` : ""}</a>`).join("")}
+      ${tabs.map((t) => `<a href="${section.path}?tab=${t.key}" data-link data-section-tab="${t.key}" class="tab-btn ${t.key === tab ? "active" : ""}"${t.key === tab ? ' aria-current="page"' : ""}>${esc(t.label)}</a>`).join("")}
     </nav></div>` : ""}<div class="section-body"></div>`;
-  if (key === "echipa" && can("members.manage")) loadCereriBadge();
   return TAB_MOUNTS[`${key}/${tab}`](container.querySelector(".section-body"), detailId);
+}
+
+// /documente: the page. Old ?tab= links: a tab that moved to another section (poze), Regulament -> its reading page, Matrice
+// membri -> the Documente filter on Echipă; ?tab=resurse stays here and scrolls to Resurse.
+function routeDocumente(c) {
+  const section = SECTIONS.find((s) => s.key === "documente");
+  if (section.moved[new URLSearchParams(location.search).get("tab")]) return mountSection(c, "documente");
+  const t = documenteTarget(location.search, location.hash);
+  if (!t.redirect) return mountDocumente(c);
+  history.replaceState({}, "", t.redirect);
+  return t.redirect.startsWith("/echipa") ? mountEchipa(c) : mountRegulament(c);
 }
 
 function setupRoutes() {
@@ -341,15 +328,19 @@ function setupRoutes() {
   router.register("/sedinte", (p, c) => mountSection(c, "sedinte"));
   router.register("/sedinte/:id", (p, c) => mountSection(c, "sedinte", p.id));
   router.register("/prezenta/sesiune/:id", (p, c) => mountPrezentaSesiune(c, p.id));
-  router.register("/teme", (p, c) => mountSection(c, "teme"));
-  router.register("/teme/:id", (p, c) => mountTema(c, p.id));
+  // De făcut = one page (teme + taskuri + remindere): a row's popup is part of the address (/teme/:id, /teme?task=ID), js/pages/de-facut.js.
+  // /taskuri and /remindere: links from older notifications.
+  for (const path of ["/teme", "/teme/:id", "/taskuri", "/remindere"]) router.register(path, (p, c) => mountDeFacut(c));
   router.register("/calendar", (p, c) => mountSection(c, "calendar"));
-  router.register("/echipa", (p, c) => mountSection(c, "echipa"));
-  router.register("/membri/:id", (p, c) => mountMembruProfil(c, p.id));
+  // Echipă = one page: the member card, Grupuri and Roluri open as popups of it (address-driven, js/pages/echipa.js).
+  router.register("/echipa", (p, c) => mountEchipa(c));
+  router.register("/membri/:id", (p, c) => mountEchipa(c));
   router.register("/cont", (p, c) => mountMembruProfil(c, ME.id)); // „Contul meu”
-  router.register("/documente", (p, c) => mountSection(c, "documente"));
+  router.register("/documente", (p, c) => routeDocumente(c));
+  router.register("/documente/regulament", (p, c) => mountRegulament(c));
+  router.register("/documente/manual-ftc", (p, c) => mountManualFtc(c));
   router.register("/caiet", (p, c) => mountSection(c, "portofoliu")); // Caiet = first tab of Caiet & Portofoliu
-  router.register("/caiet/:id", (p, c) => mountCaietEntry(c, p.id));
+  router.register("/caiet/:id", (p, c) => mountSection(c, "portofoliu")); // the entry opens as a popup over the Caiet list (pages/caiet.js)
   router.register("/outreach", (p, c) => mountSection(c, "outreach"));
   router.register("/tehnic", (p, c) => mountSection(c, "tehnic"));
   router.register("/chat", (p, c) => mountChat(c));

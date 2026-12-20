@@ -13,17 +13,22 @@ export async function loadCereriBadge() {
   } catch (e) { /* non-critical */ }
 }
 
-// The "Cereri" tab of the Echipă section (a single tab row; the pending count rides on the tab link).
-export function mountCereri(container) {
-  container.innerHTML = `<div class="container"><div class="page-header"><h1>Cereri de înscriere</h1></div><div id="tab-cereri"></div></div>`;
-  return loadCereri(document.getElementById("tab-cereri"));
+// The band of pending applications above the Echipă list (leaders; only while some are pending). `onChange` runs after a
+// decision (an accepted application makes a new member: the list below reloads).
+export function mountCereri(container, { onChange } = {}) {
+  container.innerHTML = `<section class="container cereri-band" id="cereri" aria-labelledby="cereri-h"><div class="page-header"><h2 id="cereri-h">Cereri de înscriere <span id="cereri-badge" class="badge badge-warn hidden"></span></h2></div><div id="tab-cereri"></div></section>`;
+  loadCereriBadge();
+  return loadCereri(container.querySelector("#tab-cereri"), onChange);
 }
 
-export async function loadCereri(pane) {
+export async function loadCereri(pane, onChange) {
   pane.innerHTML = loadingHtml();
   try {
-    const apps = await api.get("/api/applications");
-    if (!apps.length) { pane.innerHTML = emptyHtml("Nicio cerere de înscriere."); return; }
+    const apps = await api.get("/api/applications?status=in_asteptare");
+    // The band is only for what waits for a decision: once the last one is decided it goes away.
+    const band = pane.closest(".cereri-band");
+    if (band) band.classList.toggle("hidden", !apps.length);
+    if (!apps.length) { pane.innerHTML = emptyHtml("Nicio cerere de înscriere în așteptare."); return; }
     pane.innerHTML = `<div class="card"><div class="list">${apps.map((a) => `
       <div class="list-item" data-app-id="${a.id}">
         <div class="list-item-main">
@@ -39,7 +44,7 @@ export async function loadCereri(pane) {
       btn.addEventListener("click", () => {
         const id = btn.closest("[data-app-id]").dataset.appId;
         const app = apps.find((a) => String(a.id) === id);
-        openApplicationModal(app, () => { pane.dataset.loaded = ""; loadCereri(pane); loadCereriBadge(); });
+        openApplicationModal(app, () => { pane.dataset.loaded = ""; loadCereri(pane, onChange); loadCereriBadge(); if (onChange) onChange(); });
       });
     });
   } catch (e) { pane.innerHTML = errorHtml(e); }

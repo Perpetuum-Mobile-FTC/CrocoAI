@@ -24,7 +24,7 @@ test("GET /confidentialitate is public HTML", async () => {
     assert.equal(res.status, 200);
     const body = await res.text();
     assert.match(body, /<h1>Informare privind prelucrarea datelor/);
-    assert.match(body, /Versiunea 1\.1/);
+    assert.match(body, /Versiunea 1\.2/);
   } finally {
     await new Promise((r) => server.close(r));
   }

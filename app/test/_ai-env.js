@@ -1,3 +1,4 @@
+process.env.WA_BURST_MS = "0"; // no waiting for more messages in tests (services/wa-burst.js)
 // Clears every AI provider credential (docs/design-ai-fallback.md) so no test ever reaches a real
 // model - e.g. inside the production container, where GROQ_API_KEY is set for transcription.
 // Loaded for every test file via `node --require ./test/_ai-env.js` (package.json) and called
@@ -12,5 +13,9 @@ function clearAiProviderEnv() {
 }
 
 clearAiProviderEnv();
+
+// The nightly reading of the WhatsApp groups (services/wa-scan.js) is off in every test unless the test itself turns it on:
+// a scheduler tick must never reach a model.
+process.env.WA_SCAN_ENABLED = "0";
 
 module.exports = { clearAiProviderEnv, AI_PROVIDER_ENV };

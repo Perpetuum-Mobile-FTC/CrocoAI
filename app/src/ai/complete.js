@@ -56,14 +56,16 @@ async function claudeComplete(provider, { system, prompt, agentDir }, { abortCon
 
 // Returns { text, usage, cost, model }; text/model null when every provider failed (callers keep
 // their own fallbacks: manual PV, deterministic announcement).
-async function complete({ system, prompt, maxTokens = DEFAULT_MAX_TOKENS, agentDir }) {
+// `model` (optional) replaces the model of the Claude providers only; the OpenAI-compatible fallbacks keep their own.
+async function complete({ system, prompt, maxTokens = DEFAULT_MAX_TOKENS, agentDir, model }) {
   // Failed attempts' tokens still count for the global budget (unattributed, model marked "eșuat").
   const onFailure = (provider, attempt) => {
     const u = attempt.usage || {};
     if (!(u.input_tokens || u.output_tokens)) return;
     aiUsage.record({ member: null, channel: "system", model: `${provider.model} (eșuat)`, usage: u, cost_usd: attempt.costUsd, tool_calls: 0 });
   };
-  const answered = await providers.runWithFallback(async (provider, { abortController, attempt }) => {
+  const answered = await providers.runWithFallback(async (listed, { abortController, attempt }) => {
+    const provider = model && listed.engine === "claude" ? { ...listed, model } : listed;
     let out;
     if (provider.engine === "claude") {
       out = await module.exports.claudeComplete(provider, { system, prompt, agentDir }, { abortController, attempt });

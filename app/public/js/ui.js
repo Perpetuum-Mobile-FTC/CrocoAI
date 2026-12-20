@@ -9,11 +9,11 @@ export function esc(str) {
     .replace(/'/g, "&#39;");
 }
 
-// Turns "Art. 20.1" / "Art 51" occurrences in plain text into clickable links to /regulament#art-N.
+// Turns "Art. 20.1" / "Art 51" occurrences in plain text into clickable links to /documente/regulament#art-N.
 export function linkifyArticles(text) {
   const safe = esc(text);
   return safe.replace(/Art\.?\s?(\d+(?:\.\d+)?)/g, (m, n) =>
-    `<a href="/documente?tab=regulament#art-${n}" class="art-link" data-art="${n}">${m}</a>`
+    `<a href="/documente/regulament#art-${n}" class="art-link" data-art="${n}">${m}</a>`
   );
 }
 

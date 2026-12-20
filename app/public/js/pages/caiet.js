@@ -2,7 +2,8 @@
 // printable export. Lists (subsystems, types, awards) and every right come from the server.
 import { api } from "../api.js";
 import { esc, fmtDate, loadingHtml, errorHtml, emptyHtml, toast, openModal, busyOnClick, confirmDialog, fileField } from "../ui.js";
-import { navigate } from "../router.js";
+import * as router from "../router.js";
+import { activeCount, clearedFilters, filtersLabel, caietLocation, LIST_URL } from "../caiet-model.js";
 import { currentUser } from "../app.js";
 import { icon } from "../icons.js";
 
@@ -43,15 +44,33 @@ export async function mountCaiet(container) {
   const state = { subsystem: "", award: "", type: "", author_id: "", from: "", to: "", q: "" };
   container.querySelector("#cj-actions").innerHTML = `${m.can_create ? `<button class="btn" id="cj-add">+ Intrare nouă</button>` : ""}
     <button class="btn btn-ghost" id="cj-print">Printează</button>`;
-  container.querySelector("#cj-filters").innerHTML = `<div class="cj-filters">
-    <label class="field-label">Subsistem<select class="input" data-f="subsystem">${opts(m.subsystems, "", "Toate")}</select></label>
-    <label class="field-label">Premiu<select class="input" data-f="award">${opts(m.awards, "", "Toate")}</select></label>
-    <label class="field-label">Tip<select class="input" data-f="type">${opts(m.types, "", "Toate")}</select></label>
-    <label class="field-label">Autor<select class="input" data-f="author_id"><option value="">Toți</option>${m.members.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label>
-    <label class="field-label">De la<input class="input" type="date" data-f="from"></label>
-    <label class="field-label">Până la<input class="input" type="date" data-f="to"></label>
-    <label class="field-label cj-search">Caută<input class="input" type="search" data-f="q" placeholder="intake, senzor, decizie…"></label>
-  </div>`;
+  // Only the search stays in sight; the other filters open under „Filtre” (with how many are active and a way to clear them).
+  container.querySelector("#cj-filters").innerHTML = `<div class="cj-fbar" role="search">
+      <label class="cj-search"><span class="sr-only">Caută</span><input class="input" type="search" data-f="q" placeholder="Caută în caiet…" autocomplete="off"></label>
+      <button type="button" class="btn btn-ghost" id="cj-ftoggle" aria-expanded="false" aria-controls="cj-fpanel"><span id="cj-ftext">Filtre</span></button>
+      <button type="button" class="btn btn-ghost hidden" id="cj-fclear">Șterge filtrele</button>
+    </div>
+    <div class="cj-filters hidden" id="cj-fpanel">
+      <label class="field-label">Subsistem<select class="input" data-f="subsystem">${opts(m.subsystems, "", "Toate")}</select></label>
+      <label class="field-label">Premiu<select class="input" data-f="award">${opts(m.awards, "", "Toate")}</select></label>
+      <label class="field-label">Tip<select class="input" data-f="type">${opts(m.types, "", "Toate")}</select></label>
+      <label class="field-label">Autor<select class="input" data-f="author_id"><option value="">Toți</option>${m.members.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label>
+      <label class="field-label">De la<input class="input" type="date" data-f="from"></label>
+      <label class="field-label">Până la<input class="input" type="date" data-f="to"></label>
+    </div>`;
+  const $ = (sel) => container.querySelector(sel);
+  const syncFilters = () => {
+    const n = activeCount(state);
+    $("#cj-ftext").textContent = filtersLabel(n);
+    $("#cj-ftoggle").classList.toggle("cj-active", n > 0);
+    $("#cj-fclear").classList.toggle("hidden", n === 0);
+  };
+  const clearAll = () => {
+    Object.assign(state, clearedFilters(state));
+    container.querySelectorAll("#cj-fpanel [data-f]").forEach((el) => { el.value = ""; });
+    syncFilters();
+    load();
+  };
 
   let seq = 0;
   async function load() {
@@ -61,7 +80,7 @@ export async function mountCaiet(container) {
       const d = await api.get(`/api/caiet?${qs}`);
       if (my !== seq) return;
       body.innerHTML = d.entries.length ? `<div class="card"><div class="list">${d.entries.map((e) => entryCard(m, e)).join("")}</div></div>`
-        : emptyHtml("Nicio intrare încă pentru filtrul ales.");
+        : `${emptyHtml("Nicio intrare pentru căutarea sau filtrele alese.")}${activeCount(state) ? `<p class="ep-reset"><button type="button" class="btn btn-ghost" data-clear>Șterge filtrele</button></p>` : ""}`;
     } catch (e) {
       if (my === seq) body.innerHTML = errorHtml(e);
     }
@@ -71,30 +90,95 @@ export async function mountCaiet(container) {
     const f = e.target.dataset.f;
     if (!f) return;
     state[f] = e.target.value.trim();
+    syncFilters();
     clearTimeout(timer);
     timer = setTimeout(load, f === "q" ? 300 : 0);
   });
-  body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) load(); });
-  container.querySelector("#cj-add")?.addEventListener("click", () => openEntryForm(m, null, (entry) => navigate(`/caiet/${entry.id}`)));
+  $("#cj-ftoggle").addEventListener("click", () => {
+    const open = $("#cj-fpanel").classList.toggle("hidden") === false;
+    $("#cj-ftoggle").setAttribute("aria-expanded", String(open));
+  });
+  $("#cj-fclear").addEventListener("click", clearAll);
+  body.addEventListener("click", (e) => {
+    if (e.target.closest("[data-retry]")) load();
+    if (e.target.closest("[data-clear]")) clearAll();
+  });
+  container.querySelector("#cj-add")?.addEventListener("click", () => openEntryForm(m, null, (entry) => router.navigate(`/caiet/${entry.id}`)));
   container.querySelector("#cj-print").addEventListener("click", () => {
     const qs = new URLSearchParams(Object.entries({ subsystem: state.subsystem, award: state.award, from: state.from, to: state.to }).filter(([, v]) => v));
     window.open(`/api/caiet/print?${qs}`, "_blank", "noopener");
   });
+
+  // ─── The entry opens as a pop-up with its own address (/caiet/:id): Back closes it, a pasted link opens it over the list ───
+  let popup = null; // { id, modal }
+  let silent = false; // closing the popup because the address changed (not the user's X / Escape)
+  let disposed = false;
+
+  function closePopup() {
+    if (!popup) return;
+    const p = popup;
+    popup = null;
+    silent = true;
+    try { p.modal.close(); } finally { silent = false; }
+  }
+  // The user closed it (X, Escape, backdrop): leave its history entry; a pasted link has none, so only the address changes.
+  function userClosed() {
+    if (silent || disposed) return;
+    popup = null;
+    if (history.state && history.state.cj) history.back();
+    else history.replaceState({}, "", LIST_URL);
+  }
+
+  async function openEntry(id) {
+    if (popup && popup.id === id) return;
+    closePopup();
+    const modal = openModal(`<div id="cj-entry">${loadingHtml()}</div>`, { onClose: userClosed });
+    modal.el.querySelector(".modal").classList.add("modal-wide");
+    const mine = { id, modal };
+    popup = mine;
+    const root = modal.el.querySelector("#cj-entry");
+    const reload = async () => { await renderEntry(root, id, { m, isCurrent: () => popup === mine, close: () => modal.close(), changed: load }); };
+    await reload();
+  }
+
+  function handle(pathname, search, initial) {
+    const loc = caietLocation(pathname, search);
+    if (!loc) return false;
+    if (loc.entryId) {
+      // opened from the list: this history entry belongs to the popup, so closing it goes Back
+      if (!initial && !popup && !(history.state && history.state.cj)) history.replaceState({ ...(history.state || {}), cj: 1 }, "", location.href);
+      openEntry(loc.entryId);
+    } else closePopup();
+    return true;
+  }
+  const cleanup = () => { disposed = true; clearTimeout(timer); closePopup(); };
+  cleanup.onLocation = (pathname, search) => handle(pathname, search, false);
+
   await load();
+  handle(location.pathname, location.search, true);
+  return cleanup;
 }
 
-export async function mountCaietEntry(container, id) {
-  container.innerHTML = `<div class="container">${loadingHtml()}</div>`;
-  let m;
+// The entry's content inside the popup. `ctx.changed` reloads the list behind it (after an edit or delete).
+async function renderEntry(root, id, ctx) {
+  const { m } = ctx;
   let e;
-  try { [m, e] = await Promise.all([meta(), api.get(`/api/caiet/${id}`)]); } catch (err) { container.innerHTML = `<div class="container">${errorHtml(err)}</div>`; return; }
-  const reload = () => mountCaietEntry(container, id);
+  try { e = await api.get(`/api/caiet/${id}`); }
+  catch (err) {
+    if (!ctx.isCurrent()) return;
+    root.innerHTML = `<h2 id="cj-entry-title" tabindex="-1">Intrare din caiet</h2>${errorHtml(err)}<p><button type="button" class="btn btn-ghost" data-close>Închide</button></p>`;
+    root.closest(".modal").setAttribute("aria-labelledby", "cj-entry-title");
+    root.querySelector("[data-retry]")?.addEventListener("click", () => renderEntry(root, id, ctx));
+    root.querySelector("[data-close]").addEventListener("click", ctx.close);
+    return;
+  }
+  if (!ctx.isCurrent()) return;
+  const reload = () => { renderEntry(root, id, ctx); ctx.changed(); };
   const fields = TEXTS.filter((k) => e[k]).map((k) => `<tr><th>${esc(m.field_labels[k])}</th><td class="cj-text">${esc(e[k])}${k === "test_result" && e.test_value !== null ? ` <span class="badge">${esc(e.test_value)}${e.test_unit ? ` ${esc(e.test_unit)}` : ""}</span>` : ""}</td></tr>`).join("");
   const images = e.files.filter((f) => f.is_image);
   const others = e.files.filter((f) => !f.is_image);
-  container.innerHTML = `<div class="container">
-    <p><a href="/caiet" data-link>← Caiet</a></p>
-    <div class="page-header"><h1>${esc(e.title)}</h1><div class="page-header-actions">
+  root.innerHTML = `
+    <div class="page-header cj-entry-head"><h2 id="cj-entry-title" tabindex="-1">${esc(e.title)}</h2><div class="page-header-actions">
       ${e.can_edit ? `<button class="btn btn-ghost" id="cj-edit">Editează</button>` : ""}
       ${e.can_delete ? `<button class="btn btn-ghost" id="cj-del">Șterge</button>` : ""}</div></div>
     <div class="card">
@@ -102,26 +186,28 @@ export async function mountCaietEntry(container, id) {
       <p>${awardChips(m, e.awards)}${e.portfolio_eligible ? "" : ` <span class="badge badge-warn">înainte de ${esc(fmtDate(m.evidence_from))} — nu contează la portofoliu</span>`}</p>
       <table class="kv-table">${fields}</table>
     </div>
-    <div class="card"><div class="card-header"><h2>Poze și fișiere</h2></div>
+    <div class="card"><div class="card-header"><h3>Poze și fișiere</h3></div>
       ${images.length ? `<div class="cj-photos">${images.map((f) => `<figure><a href="/api/caiet/files/${f.id}?original=1" target="_blank" rel="noopener"><img src="/api/caiet/files/${f.id}" alt="${esc(f.filename)}" loading="lazy"></a>
         ${e.can_edit ? `<button class="link-btn" data-del-file="${f.id}">Șterge</button>` : ""}</figure>`).join("")}</div>` : ""}
       ${others.length ? `<ul class="plain-list">${others.map((f) => `<li><a href="/api/caiet/files/${f.id}" target="_blank" rel="noopener">${esc(f.filename)}</a>
         ${e.can_edit ? ` <button class="link-btn" data-del-file="${f.id}">Șterge</button>` : ""}</li>`).join("")}</ul>` : ""}
       ${!e.files.length ? `<p class="muted">Nicio poză sau fișier.</p>` : ""}
       ${e.can_edit ? `<div class="cj-upload">${fileField("cj-files", { multiple: true, label: "Alege poze / fișiere" })}<button class="btn btn-small" id="cj-upload">Încarcă</button></div>` : ""}
-    </div></div>`;
-  container.querySelector("#cj-edit")?.addEventListener("click", () => openEntryForm(m, e, reload));
-  container.querySelector("#cj-del")?.addEventListener("click", async () => {
+    </div>`;
+  root.closest(".modal").setAttribute("aria-labelledby", "cj-entry-title");
+  root.querySelector("#cj-entry-title").focus({ preventScroll: true });
+  root.querySelector("#cj-edit")?.addEventListener("click", () => openEntryForm(m, e, reload));
+  root.querySelector("#cj-del")?.addEventListener("click", async () => {
     if (!(await confirmDialog(`Ștergi intrarea „${e.title}” cu tot cu fișiere?`, { danger: true }))) return;
-    try { await api.del(`/api/caiet/${e.id}`); toast("Intrare ștearsă.", "success"); navigate("/caiet"); } catch (err) { toast(err.message, "error"); }
+    try { await api.del(`/api/caiet/${e.id}`); toast("Intrare ștearsă.", "success"); ctx.close(); ctx.changed(); } catch (err) { toast(err.message, "error"); }
   });
-  container.querySelectorAll("[data-del-file]").forEach((b) => b.addEventListener("click", async () => {
+  root.querySelectorAll("[data-del-file]").forEach((b) => b.addEventListener("click", async () => {
     if (!(await confirmDialog("Ștergi fișierul?", { danger: true }))) return;
     try { await api.del(`/api/caiet/files/${b.dataset.delFile}`); reload(); } catch (err) { toast(err.message, "error"); }
   }));
-  const up = container.querySelector("#cj-upload");
+  const up = root.querySelector("#cj-upload");
   if (up) busyOnClick(up, async () => {
-    const input = container.querySelector("#cj-files");
+    const input = root.querySelector("#cj-files");
     if (!input.files.length) { toast("Alege cel puțin un fișier.", "error"); return; }
     try { await uploadFiles(e.id, input.files); toast("Fișiere încărcate.", "success"); reload(); } catch (err) { toast(err.message, "error"); }
   });

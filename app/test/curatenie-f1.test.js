@@ -220,6 +220,7 @@ test("retention: deletes only what is past its period, keeps the rest and ai_usa
     rejected_applications: 1, messages: 1, wa_message_log: 1, web_chat_messages: 1, ai_flags: 1,
     meeting_audio: 1, chat_messages: 2, chat_conversations: 1, behaviors: 0, devices: 0, audit_log: 1, lab_plans: 0, medical_destroyed: 0, medical_orphans_removed: 0, medical_file_failures: 0,
     notebook_inbox: 0, stem_contacts_anonymized: 0, sponsor_contacts_anonymized: 0, // covered in caiet.test.js / outreach.test.js
+    wa_scan_items: 0, wa_scan_runs: 0, // covered in wa-scan.test.js
   });
   assert.equal(db.prepare("SELECT 1 FROM audit_log WHERE id = ?").get(auditOld), undefined, "audit rows > 2 years deleted");
   assert.ok(db.prepare("SELECT 1 FROM audit_log WHERE id = ?").get(auditNew), "audit rows < 2 years kept");

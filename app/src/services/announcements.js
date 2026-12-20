@@ -31,6 +31,7 @@ async function sendToTeamGroup(id) {
   const a = db.prepare("SELECT * FROM announcements WHERE id = ?").get(id);
   if (!process.env.TEAM_GROUP_ID) return false;
   const ok = await waGateway.sendWhatsApp(process.env.TEAM_GROUP_ID, whatsappText(a));
+  if (ok) require("./wa-context").note(process.env.TEAM_GROUP_ID, whatsappText(a));
   if (ok) db.prepare("UPDATE announcements SET sent_whatsapp_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").run(id);
   return !!ok;
 }

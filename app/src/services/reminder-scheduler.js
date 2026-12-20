@@ -18,6 +18,20 @@ let lastTickAt = null;
 
 function getLastTickAt() { return lastTickAt; }
 
+// The one WhatsApp message of a group reminder (services/reminders.createGroup). No group configured -> in-app + push only.
+async function sendGroupReminder(b) {
+  const group = require("./reminders").waGroupOf(b.audience);
+  const author = b.created_by && db.prepare("SELECT full_name FROM members WHERE id = ?").get(b.created_by);
+  const text = `Reminder${author ? ` de la ${author.full_name}` : ""}: ${b.message}`;
+  if (group && await sendWhatsApp(group, text)) {
+    require("./wa-context").note(group, text);
+    db.prepare("UPDATE reminder_batches SET wa_sent = 1 WHERE id = ?").run(b.id);
+    return;
+  }
+  const attempts = b.wa_attempts + 1;
+  db.prepare("UPDATE reminder_batches SET wa_attempts = ?, wa_failed = ? WHERE id = ?").run(attempts, !group || attempts >= MAX_ATTEMPTS ? 1 : 0, b.id);
+}
+
 // A member's personal reminder through delivery.deliver: in-app (first attempt only, so retries don't duplicate it)
 // + push, or WhatsApp on a verified phone (A3) when no push got through. -> delivered (or nothing to deliver it
 // to but the in-app notification); false = the WhatsApp gateway failed, retry next tick.
@@ -50,7 +64,8 @@ async function sendReminder(r) {
 // app -> in-app only. Gateway failure -> retried next tick, failed after MAX_ATTEMPTS (like reminders).
 async function sendTaskReminder(t) {
   const ok = t.assigned_member_id
-    ? await deliverReminder(t.assigned_member_id, !(t.remind_attempts > 0), { title: "Reminder", body: t.title, whatsappText: `Reminder: ${t.title}` })
+    ? await deliverReminder(t.assigned_member_id, !(t.remind_attempts > 0), { title: "Reminder", body: t.title,
+      whatsappText: t.batch_id ? undefined : `Reminder: ${t.title}` }) // a group reminder goes once to the WhatsApp group (sendGroupReminder)
     : true;
   if (ok) {
     db.prepare("UPDATE tasks SET reminded = 1 WHERE id = ?").run(t.id);
@@ -115,6 +130,10 @@ async function tick(now = new Date()) {
       await sendTaskReminder(t);
     }
 
+    for (const b of db.prepare("SELECT * FROM reminder_batches WHERE wa_sent = 0 AND wa_failed = 0").all()) {
+      if (Date.parse(b.remind_at) <= now.getTime()) await sendGroupReminder(b);
+    }
+
     const pendingReminders = db.prepare("SELECT * FROM reminders WHERE sent = 0 AND (failed IS NULL OR failed = 0) AND migrated_task_id IS NULL").all();
     for (const r of pendingReminders) {
       if (new Date(r.remind_at).getTime() > now.getTime()) continue;
@@ -176,6 +195,13 @@ async function tick(now = new Date()) {
     // GDPR retention (cleanup F1, rules.RETENTION): once a day from 03:00 Bucharest.
     try { require("./retention").runDaily(now); }
     catch (err) { console.error("[REMINDERS] retention:", err.message); }
+
+    // Citirea nocturnă a grupurilor WhatsApp (03:30; docs/design-citire-grupuri.md). NOT awaited: it can take minutes
+    // and must not hold up the reminders; its state lives in the database, so a restart loses nothing.
+    require("./wa-scan").runNightlyIfDue(now).catch((err) => console.error("[REMINDERS] wa-scan:", err.message));
+    // ...and its one morning notification (08:00) to the active Team Leader / Co-Leader.
+    try { await require("./wa-scan").sendDigestIfDue(now); }
+    catch (err) { console.error("[REMINDERS] wa-scan digest:", err.message); }
 
     // Daily AI cost alert to the active TL (ops package E).
     try { await require("./ai-usage").checkDailyCost(now); }

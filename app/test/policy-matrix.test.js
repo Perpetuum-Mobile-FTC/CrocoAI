@@ -78,6 +78,16 @@ const EXPECTED = {
     ["author", { member_id: OTHER, recorded_by: SELF }, ACTIVE(MANAGERS)], ["other's", { member_id: OTHER, recorded_by: 3 }, ACTIVE(LEADERS)],
     ["about self", { member_id: SELF, recorded_by: OTHER }, NONE],
   ],
+  "behaviors.contest": [
+    ["own negative", { member_id: SELF, type: "negativ" }, ANY], ["own positive", { member_id: SELF, type: "pozitiv" }, NONE],
+    ["already contested", { member_id: SELF, type: "negativ", contest_status: "respinsa" }, NONE], ["other's", { member_id: OTHER, type: "negativ" }, NONE],
+  ],
+  "behaviors.escalate": [["rejected", { member_id: SELF, contest_status: "respinsa" }, ANY], ["open", { member_id: SELF, contest_status: "deschisa" }, NONE],
+    ["final", { member_id: SELF, contest_status: "respinsa_mentor" }, NONE], ["other's", { member_id: OTHER, contest_status: "respinsa" }, NONE]],
+  "behaviors.decide_contest": [
+    ["open", { member_id: OTHER, recorded_by: 3, contest_status: "deschisa" }, ACTIVE(LEADERS)], ["at mentor", { member_id: OTHER, recorded_by: 3, contest_status: "la_mentor" }, ACTIVE(["mentor"])],
+    ["own record", { member_id: OTHER, recorded_by: SELF, contest_status: "deschisa" }, NONE], ["decided", { member_id: OTHER, recorded_by: 3, contest_status: "respinsa" }, NONE],
+  ],
   "nontech_roles.eligible": [
     ["nt member", { id: OTHER, role: "member", department: "non-tehnic", status: "activ" }, ANY],
     ["ambele volunteer", { id: OTHER, role: "volunteer", department: "ambele", status: "activ" }, ANY],
@@ -107,10 +117,19 @@ const EXPECTED = {
   "events.manage": T(ACTIVE(MANAGERS)),
   "events.manage_urgenta": T(ACTIVE(GLOBAL)), // Art. 51.1
   "reminders.create_self": T(ANY),
-  "reminders.create_other": T(ACTIVE(MANAGERS)),
+  "reminders.create_other": [["-", undefined, ACTIVE(MANAGERS)],
+    ["member of tehnic", { role: "member", department: "tehnic" }, ACTIVE([...LEADERS, "head_tech"])],
+    ["volunteer of non-tehnic", { role: "volunteer", department: "non-tehnic" }, ACTIVE([...LEADERS, "head_nontech"])],
+    ["member of both", { role: "member", department: "ambele" }, ACTIVE(MANAGERS)],
+    ["a leader", { role: "team_leader", department: "ambele" }, ACTIVE(LEADERS)]],
+  "reminders.create_group": [["-", undefined, ACTIVE(MANAGERS)],
+    ["tehnic", { department: "tehnic" }, ACTIVE([...LEADERS, "head_tech"])],
+    ["non-tehnic", { department: "non-tehnic" }, ACTIVE([...LEADERS, "head_nontech"])],
+    ["whole team", { department: null }, ACTIVE(LEADERS)]],
   "whatsapp.send": T(ACTIVE(LEADERS)),
   "messages.view": T(ACTIVE(LEADERS)),
   "wa_groups.manage": T(ACTIVE(LEADERS)),
+  "wa_scan.manage": T(ACTIVE(LEADERS)), // Din grupuri, peste noapte (Admin): TL + co-leader
   "documents.review": T(ACTIVE(LEADERS)),
   "documents.view": [["other", { member_id: OTHER }, ACTIVE(LEADERS)], ["self", { member_id: SELF }, ANY]],
   "documents.medical_other": T(ACTIVE(["team_leader", "mentor"])), // Art. 41.4

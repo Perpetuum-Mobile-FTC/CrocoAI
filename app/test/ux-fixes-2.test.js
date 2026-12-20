@@ -312,5 +312,5 @@ test("front-end: one-time passwords via the shared dialog, Cereri badge goes to 
   const app = read("app.js");
   assert.match(app, /href="\/cont"[^>]*>[\s\S]*?Contul meu/);
   assert.match(app, /router\.register\("\/cont"/);
-  assert.match(read("pages/membri-profil.js"), /\/api\/auth\/change-password/);
+  assert.match(read("pages/membri-dialoguri.js"), /\/api\/auth\/change-password/);
 });

@@ -1,4 +1,4 @@
-<!-- Vendorizat din moldluca/perpetuum-docs:regulament/anexe.md la 2026-12-19. Nu edita direct -- ruleaza scripts/sync-regulament.sh. -->
+<!-- Vendorizat din moldluca/perpetuum-docs:regulament/anexe.md la 2026-12-20. Nu edita direct -- ruleaza scripts/sync-regulament.sh. -->
 
 # ANEXE — Regulament Intern Echipă Robotică FTC
 ## Perpetuum Mobile

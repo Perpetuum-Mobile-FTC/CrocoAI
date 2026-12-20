@@ -74,6 +74,8 @@ function deleteExpired(now) {
     devices: del("DELETE FROM devices WHERE member_id IN (SELECT id FROM members WHERE status = ?)", RETENTION.devices.memberStatus),
     audit_log: del("DELETE FROM audit_log WHERE created_at < ?", monthsBefore(now, RETENTION.auditLog.years * 12)),
     lab_plans: labCleanup(del, monthsBefore(now, RETENTION.labSchedule.months).slice(0, 10)),
+    wa_scan_items: del("DELETE FROM wa_scan_items WHERE created_at < ?", daysBefore(now, RETENTION.waScan.days)),
+    wa_scan_runs: del("DELETE FROM wa_scan_runs WHERE started_at < ?", daysBefore(now, RETENTION.waScan.days)),
   }))();
   const med = documents.destroyMedicalOfLeftMembers(); // Art. 41.8, members already 'iesit'
   counts.medical_destroyed = med.destroyed;

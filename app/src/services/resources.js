@@ -117,11 +117,16 @@ function unlink(stored) {
   try { fs.unlinkSync(absPath(stored)); } catch {}
 }
 
-function createLink(actor, { category, title, description, url } = {}) {
+function createLink(actor, data = {}) {
   assertCan(actor, "resources.manage");
+  return insertLink(actor.id, data);
+}
+
+// Unchecked (the nightly group reading authorizes itself; created_by may be NULL).
+function insertLink(createdBy, { category, title, description, url } = {}) {
   const vals = [cleanCategory(category), cleanTitle(title), cleanDescription(description), cleanUrl(url)];
   const id = db.prepare("INSERT INTO resources (category, title, description, kind, url, created_by) VALUES (?, ?, ?, 'link', ?, ?)")
-    .run(...vals, actor.id).lastInsertRowid;
+    .run(...vals, createdBy).lastInsertRowid;
   return present(row(id));
 }
 
@@ -190,4 +195,4 @@ function openFile(actor, id) {
 
 const canManage = (actor) => can(actor, "resources.manage");
 
-module.exports = { listCategories, list, get, createLink, createFile, update, replaceFile, remove, openFile, canManage, fold };
+module.exports = { listCategories, list, get, createLink, insertLink, createFile, update, replaceFile, remove, openFile, canManage, fold };

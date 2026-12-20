@@ -5,6 +5,7 @@ const db = require("../db");
 const agent = require("../ai/agent"); // namespace import so tests can mock runAgent
 const commands = require("../ai/commands");
 const pending = require("../ai/pending");
+const waContext = require("./wa-context");
 const waGateway = require("./wa-gateway"); // namespace import so tests can mock sendWhatsApp
 const onboarding = require("./onboarding");
 
@@ -30,14 +31,19 @@ function saveWeb(actor, type, body) {
 
 // WhatsApp: context lines of a chat. isOther (design-ai-hardening.md §4): a group-chat line from
 // someone other than the current sender is context, never an instruction.
-function waHistory(chatId, fromDigits) {
-  return db.prepare("SELECT * FROM messages WHERE chat_id = ? ORDER BY id DESC LIMIT ?").all(chatId, HISTORY_LIMIT).reverse()
-    .map((m) => ({
+// What the chat got from the number outside this conversation (wa-context) is merged in by time. `except`: ids of the
+// messages being answered now.
+function waHistory(chatId, fromDigits, except = []) {
+  const said = db.prepare("SELECT * FROM messages WHERE chat_id = ? ORDER BY id DESC LIMIT ?").all(chatId, HISTORY_LIMIT + except.length)
+    .filter((m) => !except.includes(m.id)).map((m) => ({
+      at: m.created_at,
       from: m.from_me ? "bot" : "user",
       name: m.sender_name,
       body: m.body,
       isOther: !m.from_me && !!fromDigits && m.sender_phone !== fromDigits,
     }));
+  const sent = waContext.recent(chatId, HISTORY_LIMIT / 2).map((s) => ({ at: s.created_at, from: "bot", name: null, body: `[trimis de pe numărul echipei] ${s.body}`, isOther: false }));
+  return [...said, ...sent].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)).slice(-HISTORY_LIMIT).map(({ at, ...line }) => line);
 }
 
 // Idempotency (design v2 §8): true = first time we see msgId, false = already processed.
@@ -58,11 +64,16 @@ function memberByPhone(digits) {
 
 // Logs an incoming WhatsApp message and returns the history read BEFORE logging it (audit fix: the
 // current message used to appear twice in context).
-function recordWaIncoming({ chatId, fromDigits, pushName, text, isGroup, groupName }) {
-  const history = waHistory(chatId, fromDigits);
-  db.prepare(`INSERT INTO messages (chat_id, sender_phone, sender_name, body, from_me, is_group, group_name)
-    VALUES (?, ?, ?, ?, 0, ?, ?)`).run(chatId, fromDigits || null, pushName || null, text || "", isGroup ? 1 : 0, groupName || null);
+function recordWaIncoming(line) {
+  const history = waHistory(line.chatId, line.fromDigits);
+  logWaIncoming(line);
   return history;
+}
+
+// -> the id of the logged line
+function logWaIncoming({ chatId, fromDigits, pushName, text, isGroup, groupName }) {
+  return db.prepare(`INSERT INTO messages (chat_id, sender_phone, sender_name, body, from_me, is_group, group_name)
+    VALUES (?, ?, ?, ?, 0, ?, ?)`).run(chatId, fromDigits || null, pushName || null, text || "", isGroup ? 1 : 0, groupName || null).lastInsertRowid;
 }
 
 function saveWaReply(chatId, reply, isGroup) {
@@ -92,7 +103,8 @@ async function answer({ actor, channel, chatId, text, isGroup = false, history }
 //   web: reads history, logs the user line, answers, logs the reply -> the JSON body of POST /api/ai/web-chat.
 //   wa:  `history` comes from recordWaIncoming (the incoming line is logged even when the bot stays silent);
 //        answers, sends on WhatsApp, logs the reply once sent -> { reply, sent }.
-async function handleMessage({ actor, channel, chatId, text, isGroup = false, history }) {
+//        quotedMsgId: in a group the answer quotes the question, so it is clear whom it answers.
+async function handleMessage({ actor, channel, chatId, text, isGroup = false, history, quotedMsgId }) {
   if (channel === "web") return handleWeb(actor, chatId || webChatId(actor), text);
   let reply;
   try {
@@ -102,7 +114,7 @@ async function handleMessage({ actor, channel, chatId, text, isGroup = false, hi
     reply = ERROR_TEXT.wa;
   }
   if (!reply) return { reply: null, sent: false };
-  const sent = await waGateway.sendWhatsApp(chatId, reply);
+  const sent = await waGateway.sendWhatsApp(chatId, reply, { quotedMsgId: isGroup ? quotedMsgId : undefined });
   if (sent) saveWaReply(chatId, reply, isGroup);
   return { reply, sent: !!sent };
 }
@@ -128,4 +140,4 @@ function webPending(actor) {
   return pending.getPublic(actor.id, webChatId(actor));
 }
 
-module.exports = { handleMessage, answer, webHistory, webPending, claimWaMessage, memberByPhone, recordWaIncoming, saveWaReply, UNKNOWN_SENDER_TEXT };
+module.exports = { handleMessage, answer, webHistory, webPending, claimWaMessage, memberByPhone, recordWaIncoming, logWaIncoming, waHistory, saveWaReply, UNKNOWN_SENDER_TEXT };

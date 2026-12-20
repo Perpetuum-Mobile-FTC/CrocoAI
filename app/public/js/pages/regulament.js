@@ -28,61 +28,79 @@ function parseRegulament(raw) {
   return { articles, chapters };
 }
 
-function mdToHtml(text) {
-  return esc(text)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .split(/\n{2,}/).map((block) => {
-      const lines = block.split("\n").filter((l) => l.trim());
-      if (lines.every((l) => /^-\s/.test(l.trim()))) {
-        return `<ul>${lines.map((l) => `<li>${l.trim().replace(/^-\s/, "")}</li>`).join("")}</ul>`;
-      }
-      return `<p>${lines.join("<br>")}</p>`;
-    }).join("");
+// The Markdown of the regulament: paragraphs, lists (also right after a line of text), tables, ``` blocks, bold, italic.
+const inlineMd = (s) => s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, "$1<em>$2</em>");
+const tableCells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => inlineMd(c.trim()));
+function tableHtml(lines) {
+  const rows = lines.filter((l) => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(tableCells);
+  const [head, ...rest] = rows;
+  return `<div class="reg-table"><table><thead><tr>${head.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead>
+    <tbody>${rest.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+export function mdToHtml(text) {
+  const out = [];
+  let kind = null;
+  let buf = [];
+  const flush = () => {
+    if (buf.length) {
+      if (kind === "pre") out.push(`<pre class="reg-pre">${buf.join("\n")}</pre>`);
+      else if (kind === "ul") out.push(`<ul>${buf.map((l) => `<li>${inlineMd(l.trim().replace(/^-\s+/, ""))}</li>`).join("")}</ul>`);
+      else if (kind === "table") out.push(tableHtml(buf));
+      else out.push(`<p>${buf.map(inlineMd).join("<br>")}</p>`);
+    }
+    kind = null;
+    buf = [];
+  };
+  for (const line of esc(text).split("\n")) {
+    if (/^\s*```/.test(line)) { const open = kind !== "pre"; flush(); if (open) kind = "pre"; continue; }
+    if (kind === "pre") { buf.push(line); continue; }
+    if (!line.trim() || /^-{3,}\s*$/.test(line)) { flush(); continue; }
+    const k = /^\s*-\s/.test(line) ? "ul" : /^\s*\|.*\|\s*$/.test(line) ? "table" : "p";
+    if (k !== kind) { flush(); kind = k; }
+    buf.push(line);
+  }
+  flush();
+  return out.join("");
 }
 
-export async function mountRegulament(container, hash) {
-  container.innerHTML = `
-    <div class="container regulament-page">
-      <h1>Regulament</h1>
-      <div class="tabs" id="reg-tabs">
-        <button class="tab-btn active" data-tab="intern">Regulament intern</button>
-        <button class="tab-btn" data-tab="ftc">Manuale FTC</button>
-      </div>
-      <div id="tab-intern" class="tab-pane">${loadingHtml()}</div>
-      <div id="tab-ftc" class="tab-pane hidden"></div>
-    </div>`;
+// Reading page „Regulament intern” (/documente/regulament): search, chapters, one section per article. `?q=` fills the search, `#art-N`
+// scrolls to (and highlights) an article; both also work when only the address changes (router onLocation, no remount).
+const readHead = (title) => `<div class="read-head"><a href="/documente" data-link class="btn btn-ghost btn-small">← Documente</a></div><h1>${esc(title)}</h1>`;
+
+export async function mountRegulament(container) {
+  container.innerHTML = `<div class="container regulament-page">${readHead("Regulament intern")}<div id="reg-body">${loadingHtml()}</div></div>`;
   const wrap = container.querySelector(".container");
-
-  container.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      container.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      container.querySelectorAll(".tab-pane").forEach((p) => p.classList.add("hidden"));
-      const pane = document.getElementById(`tab-${btn.dataset.tab}`);
-      pane.classList.remove("hidden");
-      if (!pane.dataset.loaded) { pane.dataset.loaded = "1"; if (btn.dataset.tab === "ftc") mountFtcTab(pane); }
-    });
-  });
-
-  await mountInternTab(document.getElementById("tab-intern"), wrap, hash);
+  const page = await mountInternBody(container.querySelector("#reg-body"), wrap);
+  const cleanup = () => {};
+  cleanup.onLocation = (path, search, hash) => {
+    if (path !== "/documente/regulament") return false;
+    if (page) page.apply(search, hash);
+    return true;
+  };
+  return cleanup;
 }
 
-async function mountInternTab(pane, wrap, hash) {
+async function mountInternBody(pane, wrap) {
   let data;
   try {
     data = await api.get("/api/regulament");
-  } catch (e) { pane.innerHTML = errorHtml(e); return; }
+  } catch (e) {
+    pane.innerHTML = errorHtml(e);
+    pane.querySelector("[data-retry]")?.addEventListener("click", () => mountInternBody(pane, wrap));
+    return null;
+  }
 
   const { articles, chapters } = parseRegulament(data.full);
 
   pane.innerHTML = `
     <input class="input input-wide" id="reg-search" type="search" aria-label="Caută în regulament" placeholder="Caută în regulament…">
-    <div id="reg-search-results"></div>
+    <div id="reg-search-results" role="region" aria-live="polite"></div>
     <div class="regulament-layout">
-      <nav class="regulament-nav" id="reg-nav">
+      <nav class="regulament-nav" id="reg-nav" aria-label="Cuprinsul regulamentului">
         ${chapters.map((ch) => `
           <div class="reg-chapter-group">
             <div class="reg-chapter-title">${esc(ch)}</div>
-            ${articles.filter((a) => a.chapter === ch).map((a) => `<a href="/documente?tab=regulament#art-${a.number}" data-link data-art-nav="${a.number}">Art. ${a.number} — ${esc(a.title)}</a>`).join("")}
+            ${articles.filter((a) => a.chapter === ch).map((a) => `<a href="/documente/regulament#art-${a.number}" data-link data-art-nav="${a.number}">Art. ${a.number} — ${esc(a.title)}</a>`).join("")}
           </div>`).join("")}
       </nav>
       <div class="regulament-content" id="reg-content">
@@ -94,42 +112,56 @@ async function mountInternTab(pane, wrap, hash) {
       </div>
     </div>`;
 
+  const input = pane.querySelector("#reg-search");
+  const resultsEl = pane.querySelector("#reg-search-results");
+  const content = pane.querySelector("#reg-content");
   let searchTimer = null;
-  document.getElementById("reg-search").addEventListener("input", (e) => {
+  let seq = 0;
+  input.addEventListener("input", () => {
     clearTimeout(searchTimer);
-    const q = e.target.value.trim();
+    const q = input.value.trim();
     searchTimer = setTimeout(() => doSearch(q), 250);
   });
 
   async function doSearch(q) {
-    const resultsEl = document.getElementById("reg-search-results");
-    if (!q) { resultsEl.innerHTML = ""; document.getElementById("reg-content").classList.remove("hidden"); return; }
-    document.getElementById("reg-content").classList.add("hidden");
+    const my = ++seq;
+    if (!q) { resultsEl.innerHTML = ""; content.classList.remove("hidden"); return; }
+    content.classList.add("hidden");
     resultsEl.innerHTML = loadingHtml("Se caută…");
     try {
       const results = await api.get(`/api/regulament/search?q=${encodeURIComponent(q)}`);
+      if (my !== seq) return;
       resultsEl.innerHTML = results.length
         ? `<div class="card"><div class="list">${results.map((r) => `
-            <a href="/documente?tab=regulament#art-${r.number}" data-link class="list-item">
+            <a href="/documente/regulament#art-${r.number}" data-link class="list-item">
               <div class="list-item-main"><strong>Art. ${r.number} — ${esc(r.title)}</strong><span class="muted small">${esc(r.chapter || "")}</span></div>
             </a>`).join("")}</div></div>`
         : emptyHtml("Niciun rezultat.");
-    } catch (e) { resultsEl.innerHTML = errorHtml(e); }
+    } catch (e) { if (my === seq) resultsEl.innerHTML = errorHtml(e); }
   }
 
-  function scrollToHash() {
-    const h = location.hash;
-    if (h && h.startsWith("#art-")) {
-      const el = document.getElementById(h.slice(1));
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-        wrap.querySelectorAll(".reg-article").forEach((s) => s.classList.remove("highlight"));
-        el.classList.add("highlight");
-      }
-    }
+  function showArticle(hash) {
+    const el = hash && hash.startsWith("#art-") ? document.getElementById(hash.slice(1)) : null;
+    if (!el) return;
+    // coming from a search result: back to the full text, then to the article
+    clearTimeout(searchTimer);
+    seq++;
+    input.value = "";
+    resultsEl.innerHTML = "";
+    content.classList.remove("hidden");
+    wrap.querySelectorAll(".reg-article").forEach((x) => x.classList.remove("highlight"));
+    el.classList.add("highlight");
+    el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
-  scrollToHash();
-  window.addEventListener("hashchange", scrollToHash, { once: false });
+
+  // Address -> page: `?q=` into the search box, `#art-N` to the article.
+  function apply(search, hash) {
+    const q = new URLSearchParams(search).get("q");
+    if (q && !(hash || "").startsWith("#art-")) { input.value = q; clearTimeout(searchTimer); doSearch(q.trim()); }
+    showArticle(hash);
+  }
+  apply(location.search, location.hash);
+  return { apply };
 }
 
 // "Manuale FTC" (docs/design-ai-hardening.md §2): the same reading view as the internal regulament (table of
@@ -187,12 +219,24 @@ function ftcTextHtml(doc, text) {
 
 const anchorId = (doc, code) => `ftc-${doc}-${code.replace(/[^A-Za-z0-9]/g, "-")}`;
 
-async function mountFtcTab(pane) {
+// Reading page „Manualul FTC” (/documente/manual-ftc): Competition Manual + Regulament NpE with a document picker (a <select>, not
+// tabs). `?doc=npe`, `?q=` and `#ftc-<doc>-<code>` open the page already on that document / search / rule.
+export async function mountManualFtc(container) {
+  container.innerHTML = `<div class="container regulament-page">${readHead("Manualul FTC")}<div id="ftc-body"></div></div>`;
+  const pane = container.querySelector("#ftc-body");
+  await mountFtcBody(pane);
+  const cleanup = () => {};
+  cleanup.onLocation = (path) => path === "/documente/manual-ftc"; // `#ftc-...` clicks are handled by the page itself
+  return cleanup;
+}
+
+async function mountFtcBody(pane) {
   pane.innerHTML = `
-    <div class="filters" id="ftc-doc-tabs" role="group" aria-label="Document">
-      <button type="button" class="filter-btn" data-doc="manual">Competition Manual</button>
-      <button type="button" class="filter-btn" data-doc="npe">Regulament NpE</button>
-    </div>
+    <label class="field-label ftc-pick">Document
+      <select class="input" id="ftc-doc-select">
+        <option value="manual">Competition Manual (FTC, în engleză)</option>
+        <option value="npe">Regulament NpE (România)</option>
+      </select></label>
     <div class="ftc-doc-head">
       <p class="muted small" id="ftc-doc-info"></p>
       <span id="ftc-pdf-link"></span>
@@ -215,11 +259,15 @@ async function mountFtcTab(pane) {
     docs.manual = parseSections(manual.full);
     docs.npe = parseSections(npe.full);
     meta = m;
-  } catch (e) { body.innerHTML = errorHtml(e); return; }
+  } catch (e) {
+    body.innerHTML = errorHtml(e);
+    body.querySelector("[data-retry]")?.addEventListener("click", () => mountFtcBody(pane));
+    return;
+  }
 
   function showDoc(doc) {
     current = doc;
-    pane.querySelectorAll("#ftc-doc-tabs .filter-btn").forEach((b) => { const on = b.dataset.doc === doc; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); });
+    pane.querySelector("#ftc-doc-select").value = doc;
     const info = pane.querySelector("#ftc-doc-info");
     const pdf = pane.querySelector("#ftc-pdf-link");
     if (doc === "manual") {
@@ -261,7 +309,10 @@ async function mountFtcTab(pane) {
     el.classList.add("highlight");
   }
 
-  pane.querySelectorAll("#ftc-doc-tabs .filter-btn").forEach((b) => b.addEventListener("click", () => showDoc(b.dataset.doc)));
+  pane.querySelector("#ftc-doc-select").addEventListener("change", (e) => {
+    showDoc(e.target.value);
+    history.replaceState(history.state, "", `${location.pathname}${e.target.value === "npe" ? "?doc=npe" : ""}`);
+  });
   pane.addEventListener("click", (e) => {
     const a = e.target.closest("a[data-ftc-nav]");
     if (!a) return;
@@ -269,6 +320,7 @@ async function mountFtcTab(pane) {
     const [doc, id] = [a.dataset.doc, a.getAttribute("href").slice(1)];
     if (doc && doc !== current) showDoc(doc);
     goTo(id);
+    history.replaceState(history.state, "", `${location.pathname}${location.search}#${id}`); // a link to this rule can be shared
   });
 
   let searchTimer = null;
@@ -295,5 +347,12 @@ async function mountFtcTab(pane) {
     } catch (e) { resultsEl.innerHTML = errorHtml(e); }
   }
 
-  showDoc("manual");
+  // Address: #ftc-<doc>-<code> (a rule), ?doc=npe, ?q= (search).
+  const params = new URLSearchParams(location.search);
+  const hashId = location.hash.slice(1);
+  const startDoc = hashId.startsWith("ftc-npe-") ? "npe" : hashId.startsWith("ftc-manual-") ? "manual" : params.get("doc") === "npe" ? "npe" : "manual";
+  showDoc(startDoc);
+  if (hashId && document.getElementById(hashId)) goTo(hashId);
+  const q = (params.get("q") || "").trim();
+  if (q) { pane.querySelector("#ftc-search").value = q; doFtcSearch(q); }
 }

@@ -78,6 +78,7 @@ async function confirmIfAny(memberId, chatId, text) {
     }
   }
   if (action.kind === "caiet") return isConfirmation(text) ? saveNotebookEntry(memberId, action) : "Am anulat intrarea în caiet (nu ai confirmat cu DA).";
+  if (action.kind === "reminder_group") return confirmGroupReminder(memberId, action, text);
   if (action.kind === "lab_day") return confirmLabDay(memberId, action, text);
   if (!isConfirmation(text)) {
     return "Am anulat trimiterea (nu ai confirmat cu DA).";
@@ -113,6 +114,19 @@ function confirmLabDay(memberId, action, text) {
     return `Am salvat programul: ${require("./tools-lab").labDaySummary(r)}.`;
   } catch (err) {
     if (err instanceof DomainError) return `Nu am putut salva programul: ${err.message}`;
+    throw err;
+  }
+}
+
+// „DA” on a reminder for a department / the whole team (tools.js creeaza_reminder). Rights and the time are re-checked now.
+function confirmGroupReminder(memberId, action, text) {
+  if (!isConfirmation(text)) return "Am anulat reminderul (nu ai confirmat cu DA).";
+  const actor = db.prepare("SELECT * FROM members WHERE id = ?").get(memberId);
+  try {
+    const r = require("../services/reminders").createGroup(actor, action.data);
+    return `Reminder creat pentru ${r.label}: ${r.members} ${r.members === 1 ? "persoană" : "persoane"}.`;
+  } catch (err) {
+    if (err instanceof DomainError) return `Nu am putut crea reminderul: ${err.message}`;
     throw err;
   }
 }

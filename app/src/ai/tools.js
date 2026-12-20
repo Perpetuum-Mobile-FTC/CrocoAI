@@ -21,6 +21,7 @@ const documentsSvc = require("../services/documents");
 const regulamentSvc = require("../services/regulament");
 const ftcDocsSvc = require("../services/ftc-docs");
 
+const { weekday, utcToBucharest, WEEKDAYS } = require("../domain/time");
 const format = require("./format");
 const pending = require("./pending");
 
@@ -174,14 +175,28 @@ async function buildToolList({ actor, channel, chatId, isGroup = false }) {
 
     tool(
       "creeaza_reminder",
-      "Creează un reminder = un task cu oră de reminder: la ora respectivă vine notificare în platformă + WhatsApp, o singură dată. Dacă membru_id/membru_telefon lipsesc, e pentru cel care scrie. Pentru alt membru necesită rol de MANAGER, iar acel membru trebuie să fie activ. NU acceptă un telefon care nu aparține unui membru din sistem.",
+      "Creează un reminder = un task cu oră de reminder: la ora respectivă vine notificare în platformă + WhatsApp, o singură dată. Dacă membru_id/membru_telefon lipsesc, e pentru cel care scrie. Șefii de departament pot pune pentru membrii departamentului lor, Team Leader-ul și Co-Leader-ul pentru oricine (membru activ). Pentru mai multe persoane anume, apelează tool-ul o dată pentru fiecare. Pentru un departament întreg sau toată echipa folosește `grup`: NU se creează direct, ci doar după ce cel care scrie răspunde \"DA\". NU acceptă un telefon care nu aparține unui membru din sistem.",
       {
         mesaj: z.string().min(1).describe("Ce trebuie amintit (devine titlul taskului)"),
         cand: z.string().describe("Data/ora locală Europe/Bucharest, format YYYY-MM-DDTHH:MM"),
         membru_id: z.number().int().optional(),
+        zi: z.enum(WEEKDAYS).optional().describe("Ziua săptămânii, OBLIGATORIU dacă omul a spus-o (ex. „luni”): se verifică dacă se potrivește cu data"),
         membru_telefon: z.string().optional().describe("Alternativă la membru_id - telefonul membrului țintă"),
+        grup: z.enum(["tehnic", "non-tehnic", "echipa"]).optional().describe("Un departament întreg sau toată echipa, în loc de membru_id"),
       },
-      safe(({ mesaj, cand, membru_id, membru_telefon }) => {
+      safe(({ mesaj, cand, zi, membru_id, membru_telefon, grup }) => {
+        const date = String(cand).slice(0, 10);
+        if (zi && /^\d{4}-\d{2}-\d{2}$/.test(date) && weekday(date) !== zi) {
+          throw new DomainError("INVALID", `${date} e ${weekday(date)}, nu ${zi}. Ia data corectă din „Zilele următoare” și apelează din nou.`);
+        }
+        const when = (iso) => { const l = utcToBucharest(Date.parse(iso)); return `${weekday(l.date)}, ${l.date.split("-").reverse().join(".")}, ora ${l.time}`; };
+        if (grup) {
+          const data = { audience: grup, message: mesaj, remind_at: cand };
+          const p = remindersSvc.createGroup(actor, data, { dryRun: true });
+          const summary = `reminder pentru ${p.label} (${p.members} ${p.members === 1 ? "persoană" : "persoane"}), ${when(p.remind_at)}: „${p.message}”`;
+          pending.create(actor, chatId || `${channel || "web"}:${actor.id}`, { kind: "reminder_group", data, summary: `Creează ${summary}` });
+          return `Pregătit: ${summary}. Ajunge la fiecare în aplicație${p.whatsapp_group ? " și o singură dată în grupul de WhatsApp" : ""}. Confirmi? Răspunde DA în 10 minute.`;
+        }
         let targetId = membru_id;
         if (!targetId && membru_telefon) {
           const target = resolveMemberByPhone(membru_telefon);
@@ -189,7 +204,7 @@ async function buildToolList({ actor, channel, chatId, isGroup = false }) {
           targetId = target.id;
         }
         const r = remindersSvc.create(actor, { target_member_id: targetId, message: mesaj, remind_at: cand });
-        return `Reminder creat: „${r.message}” pe ${format.formatLocalDateTime(r.remind_at)} (apare la Taskuri).`;
+        return `Reminder creat pentru ${r.target_name}: „${r.message}”, ${when(r.remind_at)} (apare la Taskuri).`;
       })
     ),
 

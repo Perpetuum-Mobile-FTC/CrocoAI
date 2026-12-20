@@ -34,7 +34,7 @@ test("catalog: unique keys, both types in both groups", async () => {
   for (const type of ["pozitiv", "negativ"]) for (const group of ["general", "robotica"]) {
     assert.ok(CATALOG.filter((b) => b.type === type && b.group === group).length >= 5, `${type}/${group}`);
   }
-  assert.equal((await call("ht", "GET", "/api/behaviors/catalog")).body.items.length, CATALOG.length);
+  assert.equal((await call("ht", "GET", "/api/behaviors/catalog")).body.items.length, CATALOG.filter((b) => !b.from_rules || require("../src/domain/behaviors").rulesActive(new Date().toISOString().slice(0, 10))).length);
   assert.equal((await call("t1", "GET", "/api/behaviors/catalog")).status, 403);
 });
 

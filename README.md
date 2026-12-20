@@ -24,7 +24,7 @@ An AI assistant, "the crocodile", answers on WhatsApp and in the web app.
 |---|---|
 | ![Meeting](docs/img/sedinta-desktop.png) | ![Calendar](docs/img/calendar-desktop.png) |
 
-| Phone: home | Phone: assignments | Phone: meetings | Phone: registration |
+| Phone: home | Phone: to-do list | Phone: meetings | Phone: registration |
 |---|---|---|---|
 | ![](docs/img/home-mobile.png) | ![](docs/img/teme-mobile.png) | ![](docs/img/sedinte-mobile.png) | ![](docs/img/inscriere-mobile.png) |
 
@@ -53,8 +53,8 @@ An AI assistant, "the crocodile", answers on WhatsApp and in the web app.
 
 | Area | What it does |
 |---|---|
-| **Home** | Countdown to competition deadlines, announcements, your assignments, your to-dos, your next meetings, your attendance. Leaders also get a "De verificat" row: submissions to review, registration requests and absence excuses. |
-| **Members** | Profiles (first name and last name stored separately), roles, departments (technical / non-technical / both), statuses (active, paused, left, alumni), groups of members. The leadership and the mentors see when each member was last active. |
+| **Home** | Number cards (assignments, to-dos, next meeting, attendance, missing documents), a *Ce ai de făcut* list with setup progress, then announcements and meetings. Urgent cards stand out. Leaders also see what waits for their decision: submissions, registration requests, absence excuses and contested behaviours. |
+| **Members** (*Echipă*) | One searchable, filterable list with a pop-up per person: contact, roles, groups, documents, attendance and behaviours in one place. Profiles (first name and last name stored separately), roles, departments (technical / non-technical / both), statuses (active, paused, left, alumni), groups of members. The leadership and the mentors see when each member was last active. |
 | **Non-Tehnic teams** | The non-technical department is split into 4 teams: *Parteneriate & Finanțare*, *Media & Brand*, *Documentare & Portofoliu* and *Outreach & Comunitate*. Each member picks a team and a role in it, plus an optional second role. Each role says what it does, what it delivers and which FTC awards it feeds. The head of department appoints a coordinator per team and area leads (e.g. *Responsabil TikTok*), and can lock the round. Each team becomes a group, so it can get its own assignments and meetings. |
 | **Removing a member** | The Team Leader, the co-leader and the mentors can remove a member from the team. The account is set to *left*, which also destroys the medical sheet, and the member is taken out of the team's groups and out of every WhatsApp group the bot tracks. When someone leaves a tracked WhatsApp group on their own, the people who could remove them get an alert. Nobody is removed automatically. |
 | **Self-registration** | A public form (`/inscriere`), on the web only (the mobile apps link to the login page instead). The phone number is verified with a 6-digit code sent on WhatsApp, the new member accepts the team rules, and the username is generated (`firstname.lastname`). Leaders approve the requested role. |
@@ -62,10 +62,12 @@ An AI assistant, "the crocodile", answers on WhatsApp and in the web app.
 | **Meetings** (*Ședințe*) | Scheduling, including weekly series, with an agenda. Attendance by QR code: the organiser shows a code that changes every 30 s and members scan it with their phones. The meeting can be recorded live in the browser, or a recording uploaded afterwards. The recording is transcribed into draft minutes (*proces-verbal*), which are approved and exported. Each meeting has an audience: the whole team, a department, a Non-Tehnic team or a group. Heads schedule for their department, and group leaders for their group. |
 | **Attendance** | Per-member statistics, absence excuses (*motivări*) with approval, export. |
 | **Assignments** (*Teme*) | Given to a department or a group (individual or team work), with materials, a to-do checklist and a deadline. Members submit files, links and text. Leaders accept the work or send it back for changes. Heads of department manage everything in their department. |
-| **Tasks and reminders** | Personal or assigned tasks with an optional "remind me at" time, delivered in the app, as a push notification on the mobile apps, or on WhatsApp. |
-| **Behaviours** (*Comportamente*) | Positive and negative behaviours (general and robotics-specific) that leaders record for members, counted per season. They are feedback, not sanctions. |
-| **Calendar** | Team events (meetings, training, competitions, events) with weekly series and Google Meet links. A *Laborator* tab shows who will be at the lab and when: each member sets a usual week and can change single weeks, within the opening hours and closures. |
+| **Tasks and reminders** | Personal or assigned tasks with an optional "remind me at" time, delivered in the app, as a push notification on the mobile apps, or on WhatsApp. Heads of department set reminders for their department, the Team Leader and the co-leader for anyone or for the whole team (one message in the WhatsApp group instead of one per person). |
+| **To-do list** (*De făcut*) | Assignments, tasks and reminders in one list, nearest deadline first, with one-tap done, filters and pop-ups. |
+| **Behaviours** (*Comportamente*) | Positive and negative behaviours (general and robotics-specific) that leaders record for members, counted per season. Thresholds follow the team rules: a talk with the head of department at 3 negatives, a team TikTok at every 5, messages to the leaders at 10 and 15. A negative one needs a written reason, and the member can contest it: a leader who did not record it decides, then a mentor. While contested it does not count. |
+| **Calendar** | Team events (meetings, training, competitions, events) with weekly series and Google Meet links. A list of the next 30 days also shows your own deadlines and the team's, and competition days stand out; the month view is one tap away. A *Laborator* tab shows who will be at the lab and when: each member sets a usual week and can change single weeks, within the opening hours and closures. |
 | **Announcements** | For the whole team or for a department, optionally also posted to the team's WhatsApp group. |
+| **Approvals** (*Admin*) | *De aprobat*, at the top of *Admin*, gathers everything that waits for the viewer's decision. |
 | **Documents** | GDPR consents and participation forms with an approval matrix, document templates, and data retention rules. Each member sees only the forms for their age (minor or adult). A medical sheet is destroyed automatically when its owner leaves the team. |
 | **Outreach** | Outreach events with impact numbers and evidence, STEM contacts, sponsors (level and benefits computed from the amount, follow-up dates become tasks), a social media post planner with owners and metrics at 48 h and 7 days, and team photo albums with consent checks. |
 | **Engineering notebook and portfolio** (*Caiet & Portofoliu*) | Notebook entries with authors, award tags and evidence files. A portfolio planner (cover + 15 pages, owners, deadlines, award coverage), PDF versions with an automatic check against the A201 portfolio rules (page count, page size, file size, font size), and interview prep: a question bank, timed rehearsals and an AI mock interview. |
@@ -75,15 +77,16 @@ An AI assistant, "the crocodile", answers on WhatsApp and in the web app.
 | **Statistics** (*Statistici*) | For the Team Leader and the co-leader: member activity, attendance and assignments, progress towards the next competition (inventory, notebook, portfolio, outreach, posts, budget), and app usage. Read-only. |
 | **Resources** | A shared library of files and links. |
 | **Rules** | The team's internal rules, the FTC Romania rules and the FTC Competition Manual, all searchable. The manual tab has the same reading view as the internal rules (contents by section, every rule, search that jumps to the rule) and a link to the official PDF. The manual is checked monthly for a new version. |
+| **Nightly group reading** | Optional (`WA_SCAN_ENABLED`). Once a night an AI model reads the new messages in the tracked WhatsApp groups and adds clear events, tasks, links, contacts and sponsors to the platform. Anything uncertain becomes a proposal for a leader. Phone numbers and emails are removed first, everything added can be undone, and private messages are never read. Tell your team before you turn it on. |
 | **PWA** | Installable on phones, works offline (shows an offline page), safe-area aware, built for small screens. The UI uses monochrome SVG icons, no emoji. |
 | **Mobile apps** | Native iOS and Android apps (Capacitor) that load the live site and add push notifications, a native meeting recorder, an in-app QR scanner, biometric unlock and an icon badge. Registration stays on the web. |
 
 **The menu.** Each person sees only the sections they may open. The Team Leader sees 13: Acasă · Ședințe (Ședințe,
-Prezență) · Teme (Teme, Taskuri) · Calendar (Calendar, Laborator) · Echipă (Membri, Grupuri, Roluri, Comportamente) ·
-Outreach (Evenimente, Contacte STEM, Sponsori, Postări, Poze) · Documente (Documente, Resurse, Regulament) · Inventar
-(Stoc, De cumpărat) · Caiet & Portofoliu (Caiet, Planificare, Versiuni, Interviu) · Buget · Tehnic (Robot 3D, Simulări)
-· Chat AI · Admin (Admin, Statistici). Registration requests sit on top of *Membri*. The QR scanner is a button on
-*Prezență*, and on *Acasă* on days with a meeting. Links to tabs that moved still work.
+Prezență) · De făcut · Calendar (Calendar, Laborator) · Echipă · Outreach (Evenimente, Contacte STEM, Sponsori,
+Postări, Poze) · Documente · Inventar (Stoc, De cumpărat) · Caiet & Portofoliu (Caiet, Planificare, Versiuni,
+Interviu) · Buget · Tehnic (Robot 3D, Simulări) · Chat AI · Admin (Admin, Statistici). Groups, Non-Tehnic roles and
+behaviours open from *Echipă*. The QR scanner is a button on *Prezență*, and on *Acasă* on days with a meeting. Links
+to tabs that moved still work.
 
 ## Roles
 
@@ -134,9 +137,8 @@ The UI never checks roles. It asks the server what the user may do (`GET /api/au
    picks *recrut nou*, *membru vechi*, *șef de departament*, *mentor*… Registration works only on the web, not in the
    mobile apps.
 3. They receive a WhatsApp code, type it in, and are logged in. The app shows them their generated username
-   (`firstname.lastname`). A requested role other than plain member waits for approval in **Echipă → Membri**, where
-   pending requests are listed on top.
-4. A new Non-Tehnic member then picks a team and a role in **Echipă → Roluri**. Once the round is locked, the head
+   (`firstname.lastname`). A requested role other than plain member waits for approval in **Admin → De aprobat**.
+4. A new Non-Tehnic member then picks a team and a role in **Echipă → Rolul meu**. Once the round is locked, the head
    of Non-Tehnic sets it for them.
 
 ### Someone leaves the team
@@ -166,7 +168,12 @@ Member:  what's the max robot size at inspection?
 Croco:   According to the Competition Manual, … (searches the current FTC manual and cites the section)
 ```
 
-In a team WhatsApp group, the bot answers only when it is mentioned or when someone replies to it. In a group it
+Several messages sent in a row get one answer. While it works, the bot puts 👀 on the message, and it remembers what
+the team's number sent to that person in the last 3 days (reminders, announcements, files).
+
+In a team WhatsApp group, the bot answers only when it is called by name, mentioned, or when someone replies to it. It
+quotes the question it answers. It can also pin and unpin messages (*„croco, dă pin la mesajul ăsta”*): for 1, 7 or 30
+days, or with no end date. In a group it
 only uses public knowledge (rules, the manual, events, resources). For anything personal it answers
 *„Scrie-mi în privat pentru asta.”* ("Message me privately for that").
 

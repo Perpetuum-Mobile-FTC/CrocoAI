@@ -45,6 +45,7 @@ async function deliver(memberId, opts, deps = {}) {
     if (!phone) return result;
     if (waVia === "direct") result.whatsapp = !!(await d.sendWhatsApp(phone, whatsappText));
     else { d.enqueue(phone, whatsappText); result.whatsapp = true; }
+    if (result.whatsapp && type !== "ai_crisis") require("./wa-context").note(phone, whatsappText);
   } catch (err) {
     console.error(`[DELIVERY] member ${memberId} (${type}): ${err.message}`);
   }

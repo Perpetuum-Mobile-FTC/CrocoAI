@@ -224,6 +224,15 @@ const CONTACT_COLUMNS = ["person_name", "organization", "field", "learned", "cha
 
 function saveContact(actor, id, data) {
   assertCan(actor, "outreach.manage", null, MANAGE_TEXT);
+  return writeContact(actor, actor.id, id, data);
+}
+
+// Unchecked create for the nightly group reading (created_by NULL). `viewer` only shapes the returned row.
+function insertContact(createdBy, data) {
+  return writeContact(null, createdBy, null, data);
+}
+
+function writeContact(actor, createdBy, id, data) {
   const current = id ? decorateContact(actor, contactRow(id)) : {};
   const c = cleanContact({ ...current, ...(data || {}) });
   const vals = [...CONTACT_COLUMNS.map((k) => c[k]), JSON.stringify(c.interaction_dates), c.interaction_dates[c.interaction_dates.length - 1]];
@@ -233,7 +242,7 @@ function saveContact(actor, id, data) {
     return decorateContact(actor, contactRow(id));
   }
   const newId = db.prepare(`INSERT INTO stem_contacts (${CONTACT_COLUMNS.join(", ")}, interaction_dates, last_interaction, created_by)
-    VALUES (${CONTACT_COLUMNS.map(() => "?").join(", ")}, ?, ?, ?)`).run(...vals, actor.id).lastInsertRowid;
+    VALUES (${CONTACT_COLUMNS.map(() => "?").join(", ")}, ?, ?, ?)`).run(...vals, createdBy).lastInsertRowid;
   return decorateContact(actor, contactRow(newId));
 }
 
@@ -256,5 +265,5 @@ function anonymizeOldContacts(now = new Date()) {
 
 module.exports = {
   listEvents, getEvent, createEvent, updateEvent, removeEvent, addEventFiles, removeEventFile, openEventFile,
-  listContacts, createContact, updateContact, removeContact, anonymizeOldContacts,
+  listContacts, createContact, insertContact, updateContact, removeContact, anonymizeOldContacts,
 };

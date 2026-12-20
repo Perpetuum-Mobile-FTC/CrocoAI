@@ -12,23 +12,19 @@ export const SECTIONS = [
   { key: "acasa", label: "Acasă", path: "/", icon: "acasa", show: all },
   { key: "sedinte", label: "Ședințe", path: "/sedinte", icon: "sedinte", show: meetings, also: ["/prezenta/", "/scaneaza"],
     tabs: [{ key: "sedinte", label: "Ședințe", show: meetings }, { key: "prezenta", label: "Prezență", show: all }] },
-  { key: "teme", label: "Teme", path: "/teme", icon: "teme", show: all,
-    tabs: [{ key: "teme", label: "Teme", show: all }, { key: "taskuri", label: "Taskuri", show: all }] },
+  // De făcut = Teme + Taskuri on one page, no tabs (2026-12-20, docs/design-de-facut.md); old ?tab= links: js/legacy-urls.js deFacutState.
+  { key: "teme", label: "De făcut", path: "/teme", icon: "teme", show: all, also: ["/taskuri", "/remindere"] },
   { key: "calendar", label: "Calendar", path: "/calendar", icon: "calendar", show: all,
     tabs: [{ key: "calendar", label: "Calendar", show: all }, { key: "laborator", label: "Laborator", show: may("lab.view") }],
     moved: { postari: "/outreach?tab=postari" } }, // Postări -> Outreach (2026-12-19)
-  { key: "echipa", label: "Echipă", path: "/echipa", icon: "membri", show: all, also: ["/membri/"],
-    // Merged 2026-12-19: Cereri de înscriere sit on top of Membri (leaders, only when pending); Rolul meu + Roluri Non-Tehnic = Roluri.
-    tabs: [{ key: "membri", label: "Membri", show: all }, { key: "grupuri", label: "Grupuri", show: all },
-      { key: "roluri", label: "Roluri", show: (u) => may("nontech_roles.choose")(u) || may("nontech_roles.manage")(u) },
-      { key: "comportamente", label: "Comportamente", show: may("behaviors.view_team") }],
-    aliases: { cereri: "membri", "rolul-meu": "roluri" } },
+  // Echipă and Documente are single pages (2026-12-19, docs/design-echipa-documente.md): no tabs. The old ?tab= links are
+  // mapped by js/legacy-urls.js (popups, panels, reading pages).
+  { key: "echipa", label: "Echipă", path: "/echipa", icon: "membri", show: all, also: ["/membri/"] },
   // Caiet de inginerie + Outreach (docs/design-caiet-outreach.md).
   { key: "outreach", label: "Outreach", path: "/outreach", icon: "outreach", show: all,
     tabs: [{ key: "evenimente", label: "Evenimente", show: all }, { key: "contacte", label: "Contacte STEM", show: all }, { key: "sponsori", label: "Sponsori", show: may("sponsors.view") },
       { key: "postari", label: "Postări", show: may("posts.view") }, { key: "poze", label: "Poze", show: all }] }, // Postări + Poze moved here (2026-12-19)
-  { key: "documente", label: "Documente", path: "/documente", icon: "documente", show: all,
-    tabs: [{ key: "documente", label: "Documente", show: all }, { key: "resurse", label: "Resurse", show: all }, { key: "regulament", label: "Regulament", show: all }],
+  { key: "documente", label: "Documente", path: "/documente", icon: "documente", show: all, // + /documente/regulament, /documente/manual-ftc
     moved: { poze: "/outreach?tab=poze" } },
   { key: "inventar", label: "Inventar", path: "/inventar", icon: "inventar", show: may("inventory.view"), // docs/design-inventar.md
     tabs: [{ key: "stoc", label: "Stoc", show: all }, { key: "de-cumparat", label: "De cumpărat", show: all },

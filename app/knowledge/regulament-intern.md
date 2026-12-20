@@ -1,9 +1,9 @@
-<!-- Vendorizat din moldluca/perpetuum-docs:regulament/regulament-intern.md la 2026-12-19. Nu edita direct -- ruleaza scripts/sync-regulament.sh. -->
+<!-- Vendorizat din moldluca/perpetuum-docs:regulament/regulament-intern.md la 2026-12-20. Nu edita direct -- ruleaza scripts/sync-regulament.sh. -->
 
 # REGULAMENT INTERN
 ## Echipa de Robotică FTC — Perpetuum Mobile
 
-**Versiunea:** 1.0
+**Versiunea:** 1.2
 **Data intrării în vigoare:** la data semnării (Art. 70)
 
 ---
@@ -350,6 +350,39 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 - publicarea pe contul oficial se face conform Art. 45, după aprobarea Team Leader-ului sau a Co-Leader-ului;
 - un comportament înregistrat din greșeală și șters de pe platformă nu se numără.
 
+*Art. 29.5–29.10 se aplică din 16 ianuarie 2027.*
+
+**29.5. Ce aduc comportamentele pozitive.** Comportamentele pozitive din sezonul în curs:
+
+- dau prioritate la alegerea rolurilor și a sarcinilor, când mai mulți membri vor același lucru;
+- dau prioritate la deplasările cu locuri limitate, la contribuție egală;
+- sunt luate în calcul de comisia de bootcamp la categoria „Atitudine & prezență” (Art. 15.5), în limita celor 10 puncte existente;
+- sunt prezentate Team Leader-ului și mentorilor la acordarea mențiunilor speciale (Art. 42.3).
+
+**29.6. Ce urmează după comportamentele negative.** Într-un sezon:
+
+| Comportamente negative | Ce se întâmplă |
+|---|---|
+| 3 | Discuție individuală cu Șeful de Departament, în cel mult 7 zile. Se stabilește ce se schimbă. |
+| 5, apoi din 5 în 5 | TikTok-ul echipei (Art. 29.4). |
+| 10 | Avertisment verbal (Art. 29.1, etapa 1) și 30 de zile pentru remediere, ca la Art. 48.3. |
+| 15 | Team Leader-ul și Co-Leader-ul analizează un avertisment scris (Art. 30). |
+
+Pragurile nu înlocuiesc Art. 29.2: o abatere gravă se sancționează direct.
+
+**29.7. Cum se înregistrează.** Un comportament se înregistrează pentru o faptă concretă, cu motiv scris, în cel mult 7 zile de la faptă. Aceeași faptă se înregistrează o singură dată. Nu se înregistrează comportamente negative pentru motive de sănătate sau de familie.
+
+**29.8. Comentarii la deciziile finale.** După ce conducerea anunță o decizie ca **finală**, comentariile împotriva ei pe grupurile echipei se înregistrează ca un comportament negativ. Nu intră aici:
+
+- părerile spuse înainte ca decizia să fie finală;
+- întrebările despre cum se aplică decizia;
+- propunerile și nemulțumirile spuse în privat Team Leader-ului, Co-Leader-ului sau unui mentor (Art. 35.1);
+- contestațiile și sesizările despre siguranță, bullying sau discriminare.
+
+**29.9. Contestare.** Membrul vede comportamentul și motivul pe CrocoAI și îl poate contesta în 5 zile lucrătoare. Îl analizează Team Leader-ul sau Co-Leader-ul, dar nu cel care l-a înregistrat. Dacă rămâne nemulțumit, decide un mentor. Cât timp e contestat, comportamentul nu se numără.
+
+**29.10. Cine le vede.** Comportamentele le văd doar membrul, conducerea și mentorii. Nu se anunță și nu se comentează pe grupuri. La începutul unui sezon nou numărătoarea pornește de la zero.
+
 **Art. 30 — Procedura de sancționare**
 30.1. Sancțiunile sunt decise de **Team Leader și Co-Leader**, conform prezentului regulament.
 
@@ -471,13 +504,15 @@ Un loc ocupat astfel după blocarea roster-ului (Art. 9.8) conferă statut de me
 
 41.5. Pentru minori (sub 18 ani), datele se colectează doar cu semnătura părintelui/tutorelui.
 
-41.6. Datele nu se transmit terților, cu excepția: organizatorilor competițiilor (FIRST, Asociația Nație prin Educație), conform declarațiilor semnate; serviciilor medicale de urgență; entității partenere (Art. 32.3), strict pentru contracte.
+41.6. Datele nu se transmit terților, cu excepția: organizatorilor competițiilor (FIRST, Asociația Nație prin Educație), conform declarațiilor semnate; serviciilor medicale de urgență; entității partenere (Art. 32.3), strict pentru contracte; furnizorilor tehnici ai platformei CrocoAI, inclusiv furnizorilor de inteligență artificială (Art. 41.10), enumerați în informarea privind datele personale din platformă.
 
 41.7. Orice persoană (sau părintele/tutorele, pentru minori) poate cere în scris Team Leader-ului accesul la datele sale, corectarea sau ștergerea lor. Cererea se rezolvă în maximum **30 de zile**.
 
 41.8. Datele se păstrează conform Art. 49. La ieșirea din echipă, fișa medicală se distruge, iar celelalte documente se păstrează doar pe perioadele prevăzute la Art. 49.2.
 
 41.9. La schimbarea Team Leader-ului, dosarul cu date personale se predă succesorului conform Art. 38, în prezența unui mentor.
+
+41.10. **Citirea automată a grupurilor de WhatsApp.** Mesajele noi din grupurile de WhatsApp urmărite de platforma CrocoAI sunt citite automat, o dată pe noapte, de un model de inteligență artificială (Anthropic sau, ca rezervă, Qwen ori Groq), doar pentru a găsi evenimente, sarcini, linkuri, contacte și sponsori. Numerele de telefon și adresele de email se scot înainte. Team Leader-ul și Co-Leader-ul pot anula ce s-a adăugat, iar evidența citirii se șterge după **60 de zile**. Regula se aplică și mesajelor scrise în aceste grupuri de persoane din afara echipei.
 
 ---
 

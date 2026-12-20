@@ -51,7 +51,7 @@ export async function mountResurse(container) {
   container.innerHTML = `
     <div class="container">
       <div class="page-header">
-        <h1>Resurse</h1>
+        <h2>Resurse</h2>
         <div class="page-header-actions" id="res-actions"></div>
       </div>
       <div class="res-toolbar"><input class="input" id="res-q" type="search" placeholder="Caută în resurse…" aria-label="Caută în resurse"></div>
@@ -80,7 +80,7 @@ export async function mountResurse(container) {
     const known = new Set(categories.map((c) => c.key));
     const rest = list.filter((r) => !known.has(r.category));
     if (rest.length) groups.push({ c: { key: "_", label: "Altele" }, items: rest });
-    body.innerHTML = groups.map((g) => `<section class="res-group"><h2>${esc(g.c.label)}</h2>${g.items.map((r) => itemHtml(r, d.can_manage)).join("")}</section>`).join("");
+    body.innerHTML = groups.map((g) => `<section class="res-group"><h3>${esc(g.c.label)}</h3>${g.items.map((r) => itemHtml(r, d.can_manage)).join("")}</section>`).join("");
   }
 
   async function load({ spinner = true } = {}) {

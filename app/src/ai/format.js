@@ -69,11 +69,12 @@ function formatProfile(profile) {
   return lines.join("\n");
 }
 
+const CONTEST_TEXT = { deschisa: " (contestat, nu se numără)", la_mentor: " (contestat, la mentor, nu se numără)", admisa: " (anulat după contestație)", respinsa: " (contestație respinsă)", respinsa_mentor: " (contestație respinsă de mentor)" };
 // `b` = behaviors.listFor
 function formatBehaviors(b) {
   const head = `Comportamente în sezonul ${b.season}: ${b.counts.pozitiv} pozitive, ${b.counts.negativ} negative. La fiecare ${b.tiktok.every} negative se face un TikTok pentru echipă (Art. 29.4): ${b.tiktok.pending} de făcut, ${b.tiktok.done} făcute, încă ${b.tiktok.left} negative până la următorul.`;
   if (!b.items.length) return `${head}\nNiciun comportament înregistrat.`;
-  return [head, ...b.items.slice(0, 10).map((i) => `- ${i.type === "pozitiv" ? "(+)" : "(−)"} ${i.label}${i.note ? `: ${i.note}` : ""} — ${i.recorded_by_name || "conducere"}, ${formatDateTime(i.created_at)}`)].join("\n");
+  return [head, ...b.items.slice(0, 10).map((i) => `- ${i.type === "pozitiv" ? "(+)" : "(−)"} ${i.label}${i.note ? `: ${i.note}` : ""} — ${i.recorded_by_name || "conducere"}, ${formatDateTime(i.created_at)}${CONTEST_TEXT[i.contest && i.contest.status] || ""}${i.can_contest ? ` (se poate contesta în CrocoAI până pe ${i.contest_until})` : ""}`)].join("\n");
 }
 
 // `r` = nontech-roles.roleOf

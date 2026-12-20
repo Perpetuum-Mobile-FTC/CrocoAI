@@ -161,7 +161,7 @@ test("publishing: department audience, notifications to recipients only, WhatsAp
   const team = await req("tl", "POST", "/api/announcements", { title: "Ședință generală", body: "Vineri, ora 18", audience: "echipa", send_whatsapp: true });
   assert.equal(team.status, 200);
   assert.equal(team.body.whatsapp, "sent");
-  assert.deepEqual(env.waSent, [{ to: "team-group@g.us", text: "📢 Ședință generală\nVineri, ora 18" }]);
+  assert.deepEqual(env.waSent, [{ source: "crocoai", to: "team-group@g.us", text: "📢 Ședință generală\nVineri, ora 18" }]);
   assert.ok(db.prepare("SELECT sent_whatsapp_at FROM announcements WHERE id = ?").get(team.body.id).sent_whatsapp_at);
 
   const quiet = await req("tl", "POST", "/api/announcements", { title: "Fără WhatsApp", audience: "echipa" });

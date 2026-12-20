@@ -99,6 +99,16 @@ function listDirectory(actor) {
   `).all();
   const seeActivity = can(actor, "members.view_activity");
   for (const r of rows) if (!seeActivity) delete r.last_seen_at;
+  // Phone and username only for those who may see the contacts (same rule as the profile): lets the Echipă search
+  // find people by them without showing them in the list.
+  const contacts = db.prepare("SELECT id, phone, username FROM members").all();
+  const byId = new Map(contacts.map((c) => [c.id, c]));
+  for (const r of rows) {
+    if (!can(actor, "members.view_contacts", r)) continue;
+    const c = byId.get(r.id);
+    if (hasPhone(c)) r.phone = c.phone;
+    if (c.username) r.username = c.username;
+  }
   const teamRows = db.prepare("SELECT member_id, team_id FROM team_members").all();
   const teamsByMember = new Map();
   for (const t of teamRows) {

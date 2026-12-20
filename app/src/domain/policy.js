@@ -134,6 +134,11 @@ const CHECKS = {
   // Recorded by mistake: the author or TL / co-leader, never the one it is about. target = the behaviors row.
   "behaviors.delete": (actor, b) => !!b && !isSelf(actor, b.member_id) &&
     (isLeader(actor) || (isManager(actor) && isSelf(actor, b.recorded_by))),
+  // Art. 29.9. target = the behaviors row. Once per row, by the member; a rejected one goes to a mentor.
+  "behaviors.contest": (actor, b) => !!actor && !!b && isSelf(actor, b.member_id) && b.type === "negativ" && !b.contest_status,
+  "behaviors.escalate": (actor, b) => !!actor && !!b && isSelf(actor, b.member_id) && b.contest_status === "respinsa",
+  "behaviors.decide_contest": (actor, b) => !!b && !isSelf(actor, b.member_id) && !isSelf(actor, b.recorded_by) &&
+    ((b.contest_status === "deschisa" && isLeader(actor)) || (b.contest_status === "la_mentor" && isIn(actor, ["mentor"]))),
   // --- Roluri Non-Tehnic (domain/nontech-roles.js, docs/design-roluri-nontehnic.md) ---
   // Who picks a team + role: active members / volunteers of Non-Tehnic or „ambele” (same rule as department
   // assignments). target = the member row.
@@ -169,10 +174,18 @@ const CHECKS = {
   // Art. 51.1: emergency meetings are convened only by Team Leader, Co-Leader or an active mentor.
   "events.manage_urgenta": (actor) => isLeader(actor) || (!!actor && actor.role === "mentor" && actor.status === "activ"),
   "reminders.create_self": (actor) => !!actor,
-  "reminders.create_other": (actor) => isManager(actor),
+  // Someone else's reminder (decision 2026-12-20): TL / co-leader for anyone, a department head for the members and volunteers
+  // of their department. target = the member row; no target = „may do it for someone”.
+  "reminders.create_other": (actor, m) => (m
+    ? isLeader(actor) || (["member", "volunteer"].includes(m.role || "member") && (headOf(actor, m.department) || (m.department === "ambele" && !!headDept(actor))))
+    : isManager(actor)),
+  // A whole audience at once. target = { department } ("tehnic" | "non-tehnic"); department null = the whole team.
+  "reminders.create_group": (actor, t) => (t ? isLeader(actor) || headOf(actor, t.department) : isManager(actor)),
   "whatsapp.send": (actor) => isLeader(actor),
   "messages.view": (actor) => isLeader(actor),
   "wa_groups.manage": (actor) => isLeader(actor),
+  // Citirea nocturnă a grupurilor: vede ce a găsit, anulează / aprobă / respinge, pornește o rulare (docs/design-citire-grupuri.md).
+  "wa_scan.manage": (actor) => isLeader(actor),
   "documents.review": (actor) => isLeader(actor),
   // A member's document list/status: the member or LEADERS. target: { member_id }
   "documents.view": (actor, t) => CHECKS["documents.review"](actor) || (!!t && isSelf(actor, t.member_id)),
@@ -378,8 +391,8 @@ const ACTIONS = Object.keys(CHECKS);
 // re-checks every action with its real target; this only replaces role lists hard-coded in the UI.
 const UI_ACTIONS = [
   "members.manage", "members.view_contacts", "attendance.mark", "attendance.view_all", "absence.decide",
-  "warnings.record", "tasks.assign", "tasks.manage_any", "events.manage", "events.manage_urgenta",
-  "documents.review", "documents.medical_other", "audit_log.view", "wa_groups.manage", "ai_usage.view",
+  "warnings.record", "tasks.assign", "tasks.manage_any", "reminders.create_group", "events.manage", "events.manage_urgenta",
+  "documents.review", "documents.medical_other", "audit_log.view", "wa_groups.manage", "wa_scan.manage", "ai_usage.view",
   "ftc_manual.manage", "meetings.manage", "onboarding.start", "onboarding.manage", "photos.tag_any",
   "photos.delete_any", "photos.publish", "deadlines.manage", "assignments.view_dept", "behaviors.record", "behaviors.view_team",
   "inventory.view", "inventory.edit", "inventory.order",

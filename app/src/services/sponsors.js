@@ -112,14 +112,18 @@ const COLUMNS = ["company", "contact_person", "status", "amount", "owner_id", "f
 
 function create(actor, data) {
   assertCan(actor, "sponsors.manage", null, MANAGE_TEXT);
+  return get(actor, insertSponsor(actor, actor.id, data));
+}
+
+// Unchecked create for the nightly group reading (created_by NULL, no amount, no owner -> no follow-up task). -> the new id.
+function insertSponsor(actor, createdBy, data) {
   const c = clean(actor, { status: "de_contactat", ...(data || {}) });
-  const id = db.transaction(() => {
+  return db.transaction(() => {
     const newId = db.prepare(`INSERT INTO sponsors (${COLUMNS.join(", ")}, created_by) VALUES (${COLUMNS.map(() => "?").join(", ")}, ?)`)
-      .run(...COLUMNS.map((k) => c[k]), actor.id).lastInsertRowid;
+      .run(...COLUMNS.map((k) => c[k]), createdBy).lastInsertRowid;
     syncFollowUp(newId);
     return newId;
   })();
-  return get(actor, id);
 }
 
 function update(actor, id, patch = {}) {
@@ -164,4 +168,4 @@ function anonymizeRefused(now = new Date()) {
     .run(rules.RETENTION.sponsorContacts.status, d.toISOString()).changes;
 }
 
-module.exports = { list, get, create, update, setBenefit, remove, anonymizeRefused, FOLLOWUP_KIND };
+module.exports = { list, get, create, insertSponsor, update, setBenefit, remove, anonymizeRefused, FOLLOWUP_KIND };

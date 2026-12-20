@@ -53,6 +53,7 @@ const pages = require("./src/pages");
 const announcementRoutes = require("./src/routes/announcements");
 const deadlineRoutes = require("./src/routes/deadlines");
 const homeRoutes = require("./src/routes/home");
+const calendarRoutes = require("./src/routes/calendar");
 const deviceRoutes = require("./src/routes/devices");
 const assignmentRoutes = require("./src/routes/assignments");
 const resourceRoutes = require("./src/routes/resources");
@@ -126,6 +127,7 @@ app.use("/api/public", publicRoutes);
 app.use("/api/announcements", announcementRoutes);
 app.use("/api/deadlines", deadlineRoutes);
 app.use("/api/home", homeRoutes);
+app.use("/api/calendar", calendarRoutes); // agenda: următoarele 30 de zile
 app.use("/api/devices", deviceRoutes); // requireAuth per route: the Android heartbeat has no session
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/resources", resourceRoutes);
@@ -163,7 +165,7 @@ app.use(express.static(path.join(__dirname, "public"), { index: false }));
 // Route list matches js/app.js's router registrations (incl. :id params for deep-linking/refresh on
 // member profiles and the mobile attendance marking page). Sections + ?tab=: docs/design-meniu-v2.md §1.
 const SPA_ROUTES = [
-  "/", "/sedinte", "/sedinte/:id", "/teme", "/teme/:id", "/calendar", "/echipa", "/documente", "/tehnic", "/chat", "/admin", "/anunturi",
+  "/", "/sedinte", "/sedinte/:id", "/teme", "/teme/:id", "/calendar", "/echipa", "/documente", "/documente/regulament", "/documente/manual-ftc", "/tehnic", "/chat", "/admin", "/anunturi",
   "/prezenta/sesiune/:id", "/membri/:id", "/cont", "/scaneaza",
   "/caiet", "/caiet/:id", "/outreach", // docs/design-caiet-outreach.md
   "/portofoliu",
@@ -179,14 +181,16 @@ const LEGACY_ROUTES = {
   "/prezenta": "/sedinte?tab=prezenta",
   "/taskuri": "/teme?tab=taskuri",
   "/remindere": "/teme?tab=taskuri",
-  "/membri": "/echipa?tab=membri",
-  "/grupuri": "/echipa?tab=grupuri",
-  "/regulament": "/documente?tab=regulament",
+  "/membri": "/echipa",
+  "/grupuri": "/echipa?panou=grupuri",
   "/poze": "/outreach?tab=poze",
   "/chat-echipa": "/anunturi", // the team chat was removed (pachet B); its Anunțuri channel lives on here
   "/mesaje": "/admin",
 };
 for (const [from, to] of Object.entries(LEGACY_ROUTES)) app.get(from, (req, res) => res.redirect(302, to));
+// /regulament keeps its query (?q=...) and #art-N (the browser carries the fragment across the redirect): the reading page
+// understands both (echipa-documente redesign, 2026-12-19).
+app.get("/regulament", (req, res) => res.redirect(302, `/documente/regulament${req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : ""}`));
 for (const route of SPA_ROUTES) {
   app.get(route, (req, res) => {
     const token = req.cookies && req.cookies.crocoai_token;

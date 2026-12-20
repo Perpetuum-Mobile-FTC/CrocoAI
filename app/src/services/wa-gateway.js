@@ -4,12 +4,13 @@ const GATEWAY_URL = () => process.env.WA_GATEWAY_URL || "http://moldfix-wa:8099"
 // Fără ea în env nu se trimite nimic în plus — gateway-ul fără cheie setată se comportă ca înainte.
 const auth = (extra = {}) => (process.env.LUCID_INTERNAL_KEY ? { ...extra, "X-Lucid-Key": process.env.LUCID_INTERNAL_KEY } : extra);
 
-async function sendWhatsApp(to, text) {
+// source: the gateway tells LUCID and /wa/sent only about messages that are NOT ours. quotedMsgId: the message answered.
+async function sendWhatsApp(to, text, { quotedMsgId } = {}) {
   try {
     const r = await fetch(GATEWAY_URL() + "/send", {
       method: "POST",
       headers: auth({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ to, text }),
+      body: JSON.stringify({ to, text, source: "crocoai", ...(quotedMsgId ? { quotedMsgId } : {}) }),
       signal: AbortSignal.timeout(15000),
     });
     if (!r.ok) throw new Error("gateway status " + r.status);
@@ -17,6 +18,40 @@ async function sendWhatsApp(to, text) {
   } catch (err) {
     console.error("[WA-GATEWAY] send failed:", err.message);
     return false;
+  }
+}
+
+// „Am văzut, lucrez”: a reaction on the message + „scrie...”; off removes the reaction. Cosmetic: a failure is only logged.
+async function ack(msgId, on) {
+  if (!msgId) return;
+  try {
+    const r = await fetch(GATEWAY_URL() + "/ack", {
+      method: "POST",
+      headers: auth({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ msgId, on }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) throw new Error("gateway status " + r.status);
+  } catch (err) {
+    console.error("[WA-GATEWAY] ack failed:", err.message);
+  }
+}
+
+// Pins / unpins a message (POST /pin). { ok: true, body } or { ok: false, status } (404 message not found, 409 refused).
+async function pinMessage(params) {
+  try {
+    const r = await fetch(GATEWAY_URL() + "/pin", {
+      method: "POST",
+      headers: auth({ "Content-Type": "application/json" }),
+      body: JSON.stringify(params),
+      signal: AbortSignal.timeout(30000),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) console.error("[WA-GATEWAY] pin refused:", r.status, String(data.error || "").slice(0, 200));
+    return { ok: r.ok && !!data.ok, status: r.status, body: data.body };
+  } catch (err) {
+    console.error("[WA-GATEWAY] pin failed:", err.message);
+    return { ok: false, status: 0 };
   }
 }
 
@@ -82,4 +117,4 @@ async function groupInvite(groupId) {
   }
 }
 
-module.exports = { sendWhatsApp, resolve, fetchGroups, groupParticipants, groupInvite };
+module.exports = { sendWhatsApp, ack, pinMessage, resolve, fetchGroups, groupParticipants, groupInvite };

@@ -11,4 +11,9 @@ router.get("/", wrap((req, res) => {
   res.json(home.summary(req.user));
 }));
 
+// What waits for THIS actor's decision (the „De verificat” items of the summary, nothing else): Admin → „De aprobat”.
+router.get("/review", wrap((req, res) => {
+  res.json({ items: home.review(req.user) || [] });
+}));
+
 module.exports = router;

@@ -1,7 +1,6 @@
 import { api } from "../api.js";
-import { esc, fmtDateTime, loadingHtml, errorHtml, emptyHtml, toast, openModal, confirmDialog, busyOnClick, fileField } from "../ui.js";
+import { esc, fmtDateTime, loadingHtml, errorHtml, toast, openModal, confirmDialog, busyOnClick, fileField } from "../ui.js";
 import { navigate } from "../router.js";
-import { can } from "../app.js";
 import { DEPT_LABELS } from "./membri-labels.js";
 
 const STATUS = { de_facut: ["De făcut", ""], predat: ["Predat", "badge-warn"], de_refacut: ["De refăcut", "badge-danger"], acceptat: ["Acceptat", "badge-ok"] };
@@ -19,79 +18,7 @@ function progressHtml(p) {
   return `<span class="muted small">${p.acceptat} acceptate · ${p.predat} de verificat · ${p.de_facut + p.de_refacut} nepredate (din ${p.total})</span>`;
 }
 
-export async function mountTeme(container) {
-  container.innerHTML = `<div class="container">
-    <div class="page-header"><h1>Teme</h1><div class="page-header-actions" id="teme-actions"></div></div>
-    <div class="filters" id="teme-filters">
-      <button class="filter-btn active" data-scope="mine" data-status="activa">De făcut</button>
-      <button class="filter-btn" data-scope="mine" data-status="inchisa">Arhivă</button>
-    </div>
-    <div id="teme-list">${loadingHtml()}</div></div>`;
-  let targets = { departments: [], groups: [] };
-  let toReview = [];
-  // „De verificat”: the server returns exactly what this user may review (same list as the Acasă card).
-  const [t, r] = await Promise.allSettled([api.get("/api/assignments/targets"), api.get("/api/assignments?scope=review")]);
-  if (t.status === "fulfilled") targets = t.value;
-  if (r.status === "fulfilled") toReview = r.value;
-  const wantReview = new URLSearchParams(location.search).get("filtru") === "de-verificat";
-  if (toReview.length || wantReview) {
-    const waiting = toReview.reduce((n, a) => n + (a.waiting || 0), 0);
-    document.getElementById("teme-filters").insertAdjacentHTML("beforeend",
-      `<button class="filter-btn" data-scope="review" data-status="">De verificat${waiting ? ` (${waiting})` : ""}</button>`);
-  }
-  if (targets.departments.length || targets.groups.length) {
-    document.getElementById("teme-filters").insertAdjacentHTML("beforeend", `<button class="filter-btn" data-scope="given" data-status="">Date de mine</button>`);
-    document.getElementById("teme-actions").innerHTML = `<button class="btn" id="new-tema-btn">+ Temă nouă</button>`;
-    document.getElementById("new-tema-btn").addEventListener("click", () => openCreateModal(targets));
-  }
-  if (can("assignments.view_dept")) { // a department head
-    document.getElementById("teme-filters").insertAdjacentHTML("beforeend", `<button class="filter-btn" data-scope="all" data-status="">Departamentul meu</button>`);
-  }
-  const listEl = document.getElementById("teme-list");
-  let filter = { scope: "mine", status: "activa" };
-  const setActive = (scope, status) => {
-    filter = { scope, status };
-    document.querySelectorAll("#teme-filters [data-scope]").forEach((b) => b.classList.toggle("active", b.dataset.scope === scope && b.dataset.status === status));
-  };
-  async function load(first) {
-    listEl.innerHTML = loadingHtml();
-    try {
-      const items = await api.get(`/api/assignments?${new URLSearchParams(filter)}`);
-      // Someone who can give assignments usually has none to do: land on "Date de mine" instead of an empty list.
-      if (first && !items.length && filter.scope === "mine" && (targets.departments.length || targets.groups.length)) {
-        setActive("given", "");
-        return load();
-      }
-      if (!items.length) { listEl.innerHTML = emptyHtml(filter.scope === "given" ? "N-ai dat încă nicio temă." : filter.scope === "review" ? "Nicio predare de verificat." : "Nicio temă aici."); return; }
-      listEl.innerHTML = `<div class="card"><div class="list">${items.map((a) => `
-        <a class="list-item" href="/teme/${a.id}" data-link>
-          <div class="list-item-main"><strong>${esc(a.title)}</strong><span class="muted small">${esc(a.target_label)}${a.mode === "grup" ? " · de grup" : ""}</span></div>
-          <div class="list-item-meta">${dueHtml(a)}
-            ${a.waiting ? `<span class="badge badge-warn">${a.waiting === 1 ? "1 predare de verificat" : `${a.waiting} predări de verificat`}</span>` : ""}
-            ${a.my_submission && filter.scope === "mine" ? statusBadge(a.my_submission.status) : ""}
-            ${a.progress && (filter.scope === "given" || filter.scope === "all") ? progressHtml(a.progress) : ""}
-            ${a.status === "inchisa" ? `<span class="badge">Închisă</span>` : ""}</div>
-        </a>`).join("")}</div></div>`;
-    } catch (e) {
-      listEl.innerHTML = errorHtml(e);
-      listEl.querySelector("[data-retry]")?.addEventListener("click", load);
-    }
-  }
-  document.getElementById("teme-filters").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-scope]");
-    if (!btn) return;
-    setActive(btn.dataset.scope, btn.dataset.status);
-    // Keep the filter in the URL so „Înapoi” from an assignment returns to it.
-    const q = new URLSearchParams(location.search);
-    if (btn.dataset.scope === "review") q.set("filtru", "de-verificat"); else q.delete("filtru");
-    history.replaceState({}, "", `${location.pathname}${q.toString() ? `?${q}` : ""}`);
-    load();
-  });
-  if (wantReview) setActive("review", "");
-  await load(!wantReview);
-}
-
-function openCreateModal(targets) {
+export function openCreateModal(targets) {
   const DEPT = Object.fromEntries(Object.entries(DEPT_LABELS).map(([k, v]) => [k, `Departament ${v}`]));
   const modal = openModal(`
     <h3>Temă nouă</h3>
@@ -147,19 +74,21 @@ function openCreateModal(targets) {
   });
 }
 
-export async function mountTema(container, id) {
+// A temă's detail. Used as the popup of „De făcut” (docs/design-de-facut.md): opts.onChange() after any change (reload the
+// list behind), opts.onDeleted() instead of leaving for the list. Grading and file submission work inside the popup as they did on the page.
+export async function mountTema(container, id, opts = {}) {
   container.innerHTML = `<div class="container">${loadingHtml()}</div>`;
   let a;
   try { a = await api.get(`/api/assignments/${id}`); } catch (e) {
     container.innerHTML = `<div class="container">${errorHtml(e)}</div>`;
-    container.querySelector("[data-retry]")?.addEventListener("click", () => mountTema(container, id));
+    container.querySelector("[data-retry]")?.addEventListener("click", () => mountTema(container, id, opts));
     return;
   }
   let groupMembers = [];
   if (a.mode === "grup" && a.target_team_id && a.my_submission) {
     try { groupMembers = (await api.get(`/api/groups/${a.target_team_id}`)).members; } catch {}
   }
-  const reload = () => mountTema(container, id);
+  const reload = () => { if (opts.onChange) opts.onChange(); return mountTema(container, id, opts); };
   container.innerHTML = `<div class="container">
     <div class="page-header"><h1>${esc(a.title)}</h1>
       ${a.can_manage ? `<div class="page-header-actions">
@@ -185,7 +114,7 @@ export async function mountTema(container, id) {
   });
   document.getElementById("t-del")?.addEventListener("click", async () => {
     if (!(await confirmDialog("Ștergi tema definitiv? Se pierd și ciornele nepredate ale membrilor.", { danger: true }))) return;
-    try { await api.del(`/api/assignments/${a.id}`); toast("Temă ștearsă", "success"); navigate("/teme"); } catch (e) { toast(e.message, "error"); }
+    try { await api.del(`/api/assignments/${a.id}`); toast("Temă ștearsă", "success"); if (opts.onDeleted) opts.onDeleted(); else navigate("/teme"); } catch (e) { toast(e.message, "error"); }
   });
   document.getElementById("t-edit")?.addEventListener("click", () => openEditModal(a, reload));
   document.getElementById("t-addnew")?.addEventListener("click", async () => {

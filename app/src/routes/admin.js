@@ -77,4 +77,7 @@ router.get("/ai-flags", wrap((req, res) => {
   res.json(aiUsage.flagsSummary(req.user, req.query));
 }));
 
+// Citirea nocturnă a grupurilor WhatsApp (Admin -> „Din grupuri, peste noapte”).
+router.use("/wa-scan", require("./wa-scan"));
+
 module.exports = router;

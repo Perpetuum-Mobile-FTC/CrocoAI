@@ -1,8 +1,10 @@
 // Minimal History API router. Routes are { pattern, load } where pattern uses :param segments.
-// load(params, container) returns a cleanup function (optional) run before the next route mounts.
+// load(params, container) returns a cleanup function (optional) run before the next route mounts. The cleanup may carry
+// `onLocation(pathname, search, hash)`: a page that handles address changes itself (Echipă's popups, the reading pages'
+// #anchors) returns true and is kept as it is, instead of being unmounted and mounted again (Back closes a popup).
 
 const routes = [];
-let current = { cleanup: null };
+let current = { cleanup: null, onLocation: null };
 let container = null;
 let notFoundHandler = null;
 
@@ -37,14 +39,20 @@ export async function navigate(path, { replace = false } = {}) {
 
 export async function render() {
   const path = location.pathname;
+  if (current.onLocation) {
+    let handled = false;
+    try { handled = current.onLocation(path, location.search, location.hash) === true; } catch (e) { handled = false; }
+    if (handled) { document.dispatchEvent(new CustomEvent("route:changed", { detail: { path } })); return; }
+  }
   if (current.cleanup) { try { current.cleanup(); } catch (e) {} }
+  current = { cleanup: null, onLocation: null };
   const m = match(path);
   if (!m) {
     if (notFoundHandler) notFoundHandler(container);
     return;
   }
   const cleanup = await m.route.load(m.params, container, location.hash);
-  current = { cleanup: typeof cleanup === "function" ? cleanup : null };
+  current = { cleanup: typeof cleanup === "function" ? cleanup : null, onLocation: cleanup && typeof cleanup.onLocation === "function" ? cleanup.onLocation : null };
   document.dispatchEvent(new CustomEvent("route:changed", { detail: { path } }));
 }
 

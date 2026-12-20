@@ -62,3 +62,33 @@ test("owner prefix variants are stripped cleanly", () => {
   }
   assert.equal(decideOwnership({ ...base, text: "crocodilul e verde" }).handled, false);
 });
+
+test("member lent to LUCID: private messages go to LUCID, except „croco ...” and onboarding answers", () => {
+  const base = { from: "40711111111", isGroup: false, ownerPhone: OWNER, member: { status: "activ", onboarding_step: 0 }, lentToLucid: true };
+  assert.equal(decideOwnership({ ...base, text: "varianta 2" }).handled, false);
+  const croco = decideOwnership({ ...base, text: "croco ce taskuri am?" });
+  assert.equal(croco.handled && croco.shouldReply, true);
+  assert.equal(croco.text, "croco ce taskuri am?");
+  assert.equal(decideOwnership({ ...base, text: "9B", member: { status: "activ", onboarding_step: 2 } }).handled, true);
+  assert.equal(decideOwnership({ ...base, text: "salut", isGroup: true }).handled, true);
+});
+
+test("the LUCID hand-off needs the phone on the list and a valid date in the future", () => {
+  const { isLentToLucid } = require("../src/services/wa-ownership");
+  const now = Date.parse("2026-12-20T10:00:00+02:00");
+  const env = { WA_LUCID_HANDOFF: "40711111111, 40722222222", WA_LUCID_HANDOFF_UNTIL: "2026-12-23T00:30:00+02:00" };
+  assert.equal(isLentToLucid("40722222222", env, now), true);
+  assert.equal(isLentToLucid("40733333333", env, now), false);
+  assert.equal(isLentToLucid("40722222222", env, Date.parse("2026-12-23T00:31:00+02:00")), false);
+  assert.equal(isLentToLucid("40722222222", { ...env, WA_LUCID_HANDOFF_UNTIL: "" }, now), false);
+  assert.equal(isLentToLucid("40722222222", { ...env, WA_LUCID_HANDOFF_UNTIL: "poimâine" }, now), false);
+  assert.equal(isLentToLucid(null, env, now), false);
+});
+
+test("group message: saying „lucid” is enough, without a tag - whole word, active members only", () => {
+  const ask = (text, member = { status: "activ" }) => decideOwnership({ isGroup: true, mentioned: false, quotedFromMe: false, text, member }).shouldReply;
+  for (const t of ["lucid ce ședințe avem?", "Lucid, când e meetul?", "când e meetul, LUCID?", "salut @lucid", "Întreb pe lucid."]) assert.equal(ask(t), true, t);
+  for (const t of ["salut", "e un om translucid", "lucidă idee", "https://lucid.example.com/x", "vezi lucid.example.com", "", null]) assert.equal(ask(t), false, String(t));
+  assert.equal(ask("lucid ajută", null), false);
+  assert.equal(ask("lucid ajută", { status: "iesit" }), false);
+});

@@ -53,9 +53,8 @@ const LEGACY = {
   "/prezenta": "/sedinte?tab=prezenta",
   "/taskuri": "/teme?tab=taskuri",
   "/remindere": "/teme?tab=taskuri",
-  "/membri": "/echipa?tab=membri",
-  "/grupuri": "/echipa?tab=grupuri",
-  "/regulament": "/documente?tab=regulament",
+  "/membri": "/echipa", // Echipă is one page since 2026-12-19 (docs/design-echipa-documente.md)
+  "/grupuri": "/echipa?panou=grupuri",
   "/poze": "/outreach?tab=poze",
   "/chat-echipa": "/anunturi", // pachet B: the team chat is gone, its Anunțuri channel lives on
   "/mesaje": "/admin",
@@ -75,7 +74,7 @@ test("every legacy URL redirects (302) to its section/tab, with or without a ses
 test("new sections and kept deep links are served to a logged-in user; logged out -> login with the full next", async () => {
   const cookie = await login(BASE, M.a.phone);
   for (const p of ["/", "/sedinte", "/teme", "/teme/3", "/calendar", "/echipa", "/documente", "/chat", "/admin",
-    "/membri/5", "/prezenta/sesiune/7", "/p/abc", "/scaneaza", "/buget", "/statistici", "/teme?tab=taskuri"]) {
+    "/membri/5", "/documente/regulament", "/documente/manual-ftc", "/prezenta/sesiune/7", "/p/abc", "/scaneaza", "/buget", "/statistici", "/teme?tab=taskuri"]) {
     const res = await get(p, cookie);
     assert.equal(res.status, 200, p);
     assert.match(res.headers.get("content-type"), /text\/html/);
@@ -117,15 +116,13 @@ test("sections, tabs and the mobile bar per role", async () => {
 
   assert.deepEqual(tabs("sedinte", tl), ["sedinte", "prezenta"]);
   assert.deepEqual(tabs("sedinte", member), ["prezenta"], "attendance stays reachable (legacy /prezenta) as today");
-  assert.deepEqual(tabs("teme", member), ["teme", "taskuri"]);
-  assert.deepEqual(tabs("echipa", member), ["membri", "grupuri"]);
-  assert.deepEqual(tabs("echipa", head), ["membri", "grupuri", "comportamente"]);
-  // Roluri Non-Tehnic: the eligible member picks („Rolul meu”), the head of Non-Tehnic manages.
+  assert.deepEqual(tabs("teme", member), [], "De făcut = one page: Teme + Taskuri merged (docs/design-de-facut.md)");
+  assert.equal(S.SECTIONS.find((s) => s.key === "teme").label, "De făcut");
+  // Echipă and Documente are single pages (no tabs); what used to be a tab is a popup / panel / reading page (legacy-urls.js).
+  assert.deepEqual(tabs("echipa", member), []);
+  assert.deepEqual(tabs("echipa", head), []);
+  assert.deepEqual(tabs("documente", member), []);
   const nt = (role, department) => ({ role, status: "activ", permissions: uiPermissions({ id: 1, role, status: "activ", department }) });
-  assert.deepEqual(tabs("echipa", nt("member", "non-tehnic")), ["membri", "grupuri", "roluri"]);
-  assert.deepEqual(tabs("echipa", nt("member", "tehnic")), ["membri", "grupuri"]);
-  assert.deepEqual(tabs("echipa", nt("head_nontech", "ambele")), ["membri", "grupuri", "roluri", "comportamente"]);
-  assert.deepEqual(tabs("documente", member), ["documente", "resurse", "regulament"]);
   // 2026-12-19: Postări + Poze live in Outreach, Caiet is the first tab of Caiet & Portofoliu; old ?tab= links are redirected.
   assert.deepEqual(tabs("outreach", member), ["evenimente", "contacte", "postari", "poze"]);
   assert.deepEqual(tabs("calendar", member), ["calendar", "laborator"]);
@@ -141,9 +138,7 @@ test("sections, tabs and the mobile bar per role", async () => {
   assert.equal(S.activeTab(inv, head, "din-poza"), "din-poza");
   assert.equal(S.activeTab(inv, member, "din-poza"), "stoc");
   assert.equal(S.activeTab(inv, member, "necesar"), "de-cumparat"); // old links
-  const echipa = S.SECTIONS.find((s) => s.key === "echipa");
-  assert.equal(S.activeTab(echipa, tl, "cereri"), "membri");
-  assert.equal(S.activeTab(echipa, nt("member", "non-tehnic"), "rolul-meu"), "roluri");
+  assert.equal(S.activeTab(S.SECTIONS.find((s) => s.key === "echipa"), tl, "membri"), null, "no tab to land on");
   assert.equal(S.activeTab(S.SECTIONS.find((s) => s.key === "admin"), tl, "cereri-rol"), "admin");
   assert.equal(S.activeTab(S.SECTIONS.find((s) => s.key === "admin"), head, "termene"), "admin");
   assert.equal(S.sectionForPath("/anunturi"), "acasa");
@@ -152,11 +147,13 @@ test("sections, tabs and the mobile bar per role", async () => {
   assert.deepEqual(S.bottomKeys(member), ["acasa", "teme", "calendar", "chat"]);
 
   const teme = S.SECTIONS.find((s) => s.key === "teme");
-  assert.equal(S.activeTab(teme, member, "taskuri"), "taskuri");
-  assert.equal(S.activeTab(teme, member, "nope"), "teme");
+  assert.equal(S.activeTab(teme, member, "taskuri"), null, "no tabs: the old ?tab= is a filter of the page (legacy-urls.js)");
+  assert.equal(S.sectionForPath("/taskuri"), "teme");
   assert.equal(S.activeTab(S.SECTIONS.find((s) => s.key === "sedinte"), member, "sedinte"), "prezenta");
 
   assert.equal(S.sectionForPath("/membri/5"), "echipa");
+  assert.equal(S.sectionForPath("/documente/regulament"), "documente");
+  assert.equal(S.sectionForPath("/documente/manual-ftc"), "documente");
   assert.equal(S.sectionForPath("/prezenta/sesiune/3"), "sedinte");
   assert.equal(S.sectionForPath("/teme/9"), "teme");
   assert.equal(S.sectionForPath("/"), "acasa");

@@ -11,6 +11,7 @@ const fs = require("fs");
 const path = require("path");
 
 const aiPolicy = require("../domain/ai-policy");
+const { utcToBucharest, addDays, weekday } = require("../domain/time");
 const aiUsage = require("../services/ai-usage");
 const notifications = require("../services/notifications");
 const { buildToolServer, buildToolList, WRITE_TOOLS } = require("./tools");
@@ -49,7 +50,11 @@ function globalTokenBudget() {
 function buildUserTurn({ actor, text, history, isGroup = false, note = null }) {
   const now = new Date().toLocaleString("ro-RO", { timeZone: "Europe/Bucharest" });
   const lines = [];
-  lines.push(`Data și ora curentă (Europe/Bucharest): ${now}`);
+  // The model gets weekdays wrong when it counts them itself („luni” became Tuesday), so it reads them from here.
+  const today = utcToBucharest(Date.now()).date;
+  const days = [1, 2, 3, 4, 5, 6, 7].map((n) => { const d = addDays(today, n); return `${weekday(d)} ${d}`; });
+  lines.push(`Data și ora curentă (Europe/Bucharest): ${weekday(today)}, ${now}`);
+  lines.push(`Zilele următoare: ${days.join(", ")}.`);
   lines.push(`Expeditor: ${actor.full_name}, rol ${actor.role}, id ${actor.id}.`);
   if (isGroup) lines.push(aiPolicy.GROUP_NOTE);
   const recent = (history || []).slice(-HISTORY_LIMIT);
@@ -83,7 +88,7 @@ function makeCwd() {
 //
 // `attempt` (from providers.runWithFallback) receives the tokens and wrote=true once a write tool
 // (WRITE_TOOLS) returned a non-error tool_result, so a later failure stops the chain.
-async function callClaude(provider, { actor, channel, chatId, text, history, isGroup }, { abortController, attempt } = {}) {
+async function callClaude(provider, { actor, channel, chatId, text, history, isGroup, note }, { abortController, attempt } = {}) {
   const query = await module.exports.loadQuery();
   const toolList = await buildToolList({ actor, channel, chatId, isGroup });
   const mcpServer = await buildToolServer({ actor, channel, chatId, isGroup });
@@ -98,7 +103,7 @@ async function callClaude(provider, { actor, channel, chatId, text, history, isG
   const model = provider.model;
 
   const q = query({
-    prompt: buildUserTurn({ actor, text, history, isGroup }),
+    prompt: buildUserTurn({ actor, text, history, isGroup, note }),
     options: {
       systemPrompt: SYSTEM_PROMPT,
       model,

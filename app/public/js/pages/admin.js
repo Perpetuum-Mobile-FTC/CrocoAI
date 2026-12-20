@@ -1,39 +1,66 @@
+// Admin (docs/design-calendar-caiet-admin.md): one page. At the top „De aprobat” - what waits for this person's decision (role
+// requests, proposals from the WhatsApp reading, the other pending requests the server says they may decide); below, in
+// groups: Termene, Membri, and the tools (WhatsApp groups, night reading, AI use, FTC manual, access log). Rights come from
+// `can(action)` and from what the server returns; every action is re-checked there.
 import { api } from "../api.js";
-import { esc, fmtDateTime, loadingHtml, errorHtml, emptyHtml, toast } from "../ui.js";
+import { esc, fmtDate, fmtDateTime, loadingHtml, errorHtml, emptyHtml, toast, confirmDialog } from "../ui.js";
 import { can } from "../app.js";
+import { buildPending, decidedWaItems, proposedWaItems, countText } from "../admin-model.js";
+
+let adminRefresh = () => {}; // reloads „De aprobat” and the night-reading tab after a decision (set by mountAdmin)
 
 export async function mountAdmin(container) {
-  if (!can("members.manage")) {
-    container.innerHTML = `<div class="container">${emptyHtml("Nu ai acces la secțiunea Admin (doar Team Leader/Co-Leader).")}</div>`;
+  const leader = can("members.manage");
+  const termene = can("deadlines.manage");
+  if (!leader && !termene) {
+    container.innerHTML = `<div class="container">${emptyHtml("Nu ai acces la secțiunea Admin.")}</div>`;
     return;
   }
   container.innerHTML = `
-    <div class="container">
+    <div class="container ad-page">
       <h1>Admin</h1>
-      <div class="card">
-        <h2>Membri</h2>
-        <p class="muted">Creare, editare, resetare parolă și import se fac din <a href="/echipa?tab=membri" data-link>Echipă → Membri</a>.</p>
-      </div>
+      <section class="card ad-pending" aria-labelledby="ad-pending-title">
+        <h2 id="ad-pending-title">De aprobat <span class="badge badge-warn hidden" id="ad-pending-total"></span></h2>
+        <div id="ad-pending">${loadingHtml()}</div>
+      </section>
+      ${termene ? `<h2 class="ad-group">Termene echipă</h2><div id="ad-termene"></div>` : ""}
+      ${leader ? `<h2 class="ad-group">Membri</h2>
+      <div class="card"><p class="muted">Creare, editare, resetare parolă și import se fac din <a href="/echipa" data-link>Echipă</a>.</p></div>` : ""}
+      ${leader ? `<h2 class="ad-group">WhatsApp, AI și jurnale</h2>
       <div class="tabs" id="admin-tabs" role="tablist">
         <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-grupuri" data-tab="grupuri">Grupuri WhatsApp</button>
+        ${can("wa_scan.manage") ? `<button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-noapte" data-tab="noapte">Din grupuri, peste noapte</button>` : ""}
         <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-ai" data-tab="ai">Utilizare AI</button>
         <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-ftc-manual" data-tab="ftc-manual">Manual FTC</button>
         ${can("audit_log.view") ? `<button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-jurnal" data-tab="jurnal">Jurnal acces date</button>` : ""}
       </div>
       <div id="tab-grupuri" class="tab-pane">${loadingHtml()}</div>
+      <div id="tab-noapte" class="tab-pane hidden"></div>
       <div id="tab-ai" class="tab-pane hidden"></div>
       <div id="tab-ftc-manual" class="tab-pane hidden"></div>
-      <div id="tab-jurnal" class="tab-pane hidden"></div>
+      <div id="tab-jurnal" class="tab-pane hidden"></div>` : ""}
     </div>`;
+
+  const pendingBox = container.querySelector("#ad-pending");
+  adminRefresh = () => {
+    if (!pendingBox.isConnected) return;
+    loadPending(pendingBox);
+    const night = container.querySelector("#tab-noapte");
+    if (night && night.dataset.loaded) loadWaScan(night);
+  };
+  loadPending(pendingBox);
+  if (termene) mountTermene(container.querySelector("#ad-termene"));
+  if (!leader) return;
 
   container.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       container.querySelectorAll(".tab-btn").forEach((b) => { b.classList.toggle("active", b === btn); b.setAttribute("aria-selected", String(b === btn)); });
       container.querySelectorAll(".tab-pane").forEach((p) => p.classList.add("hidden"));
-      const pane = document.getElementById(`tab-${btn.dataset.tab}`);
+      const pane = container.querySelector(`#tab-${btn.dataset.tab}`);
       pane.classList.remove("hidden");
       if (!pane.dataset.loaded) {
         pane.dataset.loaded = "1";
+        if (btn.dataset.tab === "noapte") loadWaScan(pane);
         if (btn.dataset.tab === "ai") loadAiUsage(pane);
         if (btn.dataset.tab === "ftc-manual") loadFtcManual(pane);
         if (btn.dataset.tab === "jurnal") loadAuditLog(pane);
@@ -41,46 +68,155 @@ export async function mountAdmin(container) {
     });
   });
 
-  await loadGroups(document.getElementById("tab-grupuri"));
+  await loadGroups(container.querySelector("#tab-grupuri"));
+  // The 08:00 notification links here (/admin?vedere=noapte).
+  if (new URLSearchParams(location.search).get("vedere") === "noapte") container.querySelector('[data-tab="noapte"]')?.click();
+}
+
+// ─── De aprobat ───
+async function loadPending(box) {
+  const [roles, wa, review] = await Promise.allSettled([
+    can("members.manage") ? api.get("/api/admin/role-requests") : Promise.resolve(null),
+    can("wa_scan.manage") ? api.get("/api/admin/wa-scan") : Promise.resolve(null),
+    api.get("/api/home/review"),
+  ]);
+  if (!box.isConnected) return;
+  const val = (r) => (r.status === "fulfilled" ? r.value : null);
+  const roleRows = val(roles);
+  const waRows = val(wa) ? proposedWaItems(val(wa).items) : null;
+  const pending = buildPending({ roles: roleRows, wa: waRows, review: val(review) ? val(review).items : [] });
+  const failed = [roles, wa, review].some((r) => r.status === "rejected");
+
+  const total = box.closest(".ad-pending").querySelector("#ad-pending-total");
+  total.textContent = pending.total;
+  total.classList.toggle("hidden", !pending.total);
+
+  box.innerHTML = `${failed ? `<div class="state state-error" role="alert"><p>Unele cereri nu s-au putut încărca.</p><button type="button" class="btn btn-ghost" data-retry-pending>Reîncearcă</button></div>` : ""}
+    ${pending.groups.length ? pending.groups.map((g) => `<div class="ad-pend-group" data-group="${esc(g.key)}">
+        <h3>${esc(g.inline ? g.label : countText(g))}${g.inline ? ` <span class="badge">${g.count}</span>` : ""}</h3>
+        ${g.key === "roluri" && g.inline ? `<div class="list">${roleRows.map(roleRequestHtml).join("")}</div>`
+          : g.key === "wa" ? `<div class="list">${waRows.map(waItemHtml).join("")}</div>`
+          : `<a class="btn btn-ghost ad-pend-link" href="${esc(g.link)}" data-link>Deschide</a>`}
+      </div>`).join("") : failed ? "" : `<p class="muted">Nimic de aprobat acum.</p>`}`;
+  box.querySelector("[data-retry-pending]")?.addEventListener("click", () => loadPending(box));
+  wireRoleRequests(box);
+  wireWaActions(box);
+}
+
+function roleRequestHtml(r) {
+  return `<div class="list-item" data-member-id="${r.id}">
+    <div class="list-item-main">
+      <strong>${esc(r.name)}</strong>
+      <span class="muted small">acum: ${esc(r.role_label)} → cere: <strong>${esc(r.requested_role_label)}</strong> ${r.joined_at ? ` · ${fmtDateTime(r.joined_at)}` : ""}</span>
+    </div>
+    <div class="list-item-meta">
+      <button class="btn btn-small" data-approve="1">Confirmă</button>
+      <button class="btn btn-small btn-ghost" data-approve="0">Respinge</button>
+    </div>
+  </div>`;
 }
 
 // Role requests from self-registration (docs/design-inregistrare.md §2): confirm or reject.
-// Its own tab of the Admin section (docs/design-meniu-v2.md §1).
-export async function mountCereriRol(container) {
-  if (!can("members.manage")) {
-    container.innerHTML = `<div class="container">${emptyHtml("Nu ai acces la secțiunea Admin (doar Team Leader/Co-Leader).")}</div>`;
-    return;
-  }
-  container.innerHTML = `<div class="container"><div id="role-requests"></div></div>`;
-  await loadRoleRequests(container.querySelector("#role-requests"));
+function wireRoleRequests(root) {
+  root.querySelectorAll("[data-approve]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        await api.post(`/api/admin/role-requests/${btn.closest("[data-member-id]").dataset.memberId}`, { approve: btn.dataset.approve === "1" });
+        toast("Cerere actualizată", "success");
+        adminRefresh();
+      } catch (e) { toast(e.message, "error"); btn.disabled = false; }
+    });
+  });
 }
 
-async function loadRoleRequests(pane) {
-  pane.innerHTML = loadingHtml();
-  try {
-    const rows = await api.get("/api/admin/role-requests");
-    pane.innerHTML = `<div class="card"><h2>Cereri de rol</h2>${rows.length ? `<div class="list">${rows.map((r) => `
-      <div class="list-item" data-member-id="${r.id}">
-        <div class="list-item-main">
-          <strong>${esc(r.name)}</strong>
-          <span class="muted small">acum: ${esc(r.role_label)} → cere: <strong>${esc(r.requested_role_label)}</strong> · ${fmtDateTime(r.joined_at)}</span>
-        </div>
-        <div class="list-item-meta">
-          <button class="btn btn-small" data-approve="1">Confirmă</button>
-          <button class="btn btn-small btn-ghost" data-approve="0">Respinge</button>
-        </div>
-      </div>`).join("")}</div>` : emptyHtml("Nicio cerere de rol în așteptare.")}</div>`;
-    pane.querySelectorAll("[data-approve]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        btn.disabled = true;
-        try {
-          await api.post(`/api/admin/role-requests/${btn.closest("[data-member-id]").dataset.memberId}`, { approve: btn.dataset.approve === "1" });
-          toast("Cerere actualizată", "success");
-          loadRoleRequests(pane);
-        } catch (e) { toast(e.message, "error"); btn.disabled = false; }
-      });
-    });
-  } catch (e) { pane.innerHTML = errorHtml(e); }
+// Admin -> "Din grupuri, peste noapte" (docs/design-citire-grupuri.md): what the nightly reading of the WhatsApp groups added
+// or proposed. Rights come from the server (wa_scan.manage); every action is re-checked there.
+const WA_STATUS = {
+  added: ["Adăugat automat", "badge-ok"], proposed: ["Propunere", "badge-warn"], cancelled: ["Anulat", ""], kept: ["Păstrat (modificat între timp)", ""],
+  approved: ["Adăugat de conducere", "badge-ok"], dismissed: ["Respins", ""],
+};
+const WA_RUN = { running: "în curs", done: "terminată", partial: "terminată parțial", failed: "eșuată", no_ai: "fără AI configurat" };
+let waPoll = null;
+
+async function loadWaScan(pane) {
+  clearTimeout(waPoll);
+  if (!pane.dataset.rendered) pane.innerHTML = loadingHtml();
+  let d;
+  try { d = await api.get("/api/admin/wa-scan"); } catch (e) { pane.innerHTML = errorHtml(e); return; }
+  pane.dataset.rendered = "1";
+  const r = d.last_run;
+  const runLine = r ? `Ultima rulare: <strong>${fmtDateTime(r.started_at)}</strong> (${r.mode === "auto" ? "automată" : "manuală"}) - ${esc(WA_RUN[r.status] || r.status)}.
+      ${r.status === "running" ? "" : `${r.groups_new} ${r.groups_new === 1 ? "grup cu mesaje noi" : "grupuri cu mesaje noi"}, ${r.groups_scanned} citite cu AI, ${r.items_added} adăugate, ${r.items_proposed} propuneri${r.groups_failed ? `, <span class="stats-warn">${r.groups_failed} eșuate (se reîncearcă)</span>` : ""}.`}
+      ${r.note ? `<span class="muted">${esc(r.note)}</span>` : ""}` : "Nicio rulare încă.";
+  const nights = new Map();
+  const shown = decidedWaItems(d.items); // proposals waiting for a decision are under „De aprobat”
+  for (const it of shown) {
+    const k = it.created_at.slice(0, 10);
+    if (!nights.has(k)) nights.set(k, []);
+    nights.get(k).push(it);
+  }
+  const blocked = !d.enabled ? "Citirea e oprită (WA_SCAN_ENABLED)." : !d.ai_configured ? "Asistentul AI nu e configurat." : "";
+  pane.innerHTML = `
+    <div class="card">
+      <h2>Din grupuri, peste noapte</h2>
+      <p class="muted small">În fiecare noapte, în jurul orei ${esc(d.run_at)}, AI-ul citește mesajele noi din grupurile urmărite și adaugă ce e clar și complet (evenimente, taskuri, linkuri, contacte STEM, sponsori potențiali). Ce e nesigur apare mai jos ca propunere. Sursa e scrisă pe fiecare element. Nu trimite nimic în grupuri.</p>
+      <p class="wa-scan-run">${runLine}</p>
+      <p class="muted small">Ce așteaptă decizia ta apare sus, la „De aprobat”.</p>
+      <button class="btn" id="wa-scan-run" ${r && r.running || blocked ? "disabled" : ""}>${r && r.running ? "Se citește…" : "Rulează acum"}</button>
+      ${blocked ? `<span class="muted small"> ${esc(blocked)}</span>` : ""}
+    </div>
+    ${shown.length ? [...nights.entries()].map(([day, items]) => `
+      <div class="card wa-scan-night"><h3>${esc(fmtDate(day))}</h3><div class="list">${items.map(waItemHtml).join("")}</div></div>`).join("")
+      : `<div class="card">${emptyHtml("Nimic adăugat automat în ultimele 14 zile.")}</div>`}`;
+
+  if (r && r.running) waPoll = setTimeout(() => { if (pane.isConnected) loadWaScan(pane); }, 4000);
+
+  pane.querySelector("#wa-scan-run")?.addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    try { await api.post("/api/admin/wa-scan/run", {}); toast("Citirea a pornit", "success"); }
+    catch (err) { toast(err.message, "error"); }
+    loadWaScan(pane);
+  });
+  wireWaActions(pane);
+}
+
+// Approve / dismiss / undo buttons of the night reading's items (in „De aprobat” and in the night tab): decide, then reload both.
+function wireWaActions(root) {
+  root.querySelectorAll("[data-wa-act]").forEach((btn) => btn.addEventListener("click", async () => {
+    const row = btn.closest("[data-wa-id]");
+    const id = row.dataset.waId, act = btn.dataset.waAct;
+    if (act === "undo" && !(await confirmDialog("Anulezi? Elementul adăugat automat se șterge din platformă (dacă nu l-a modificat nimeni între timp)."))) return;
+    const body = act === "approve" ? { date: row.querySelector("[data-wa-date]")?.value || undefined, time: row.querySelector("[data-wa-time]")?.value || undefined } : {};
+    btn.disabled = true;
+    try {
+      const res = await api.post(`/api/admin/wa-scan/items/${id}/${act}`, body);
+      if (act === "undo") toast(res.message, res.ok ? "success" : "error");
+      else toast(act === "approve" ? "Adăugat" : "Respins", "success");
+    } catch (err) { toast(err.message, "error"); }
+    adminRefresh();
+  }));
+}
+
+function waItemHtml(it) {
+  const [label, cls] = WA_STATUS[it.status] || [it.status, ""];
+  return `<div class="list-item wa-scan-item" data-wa-id="${it.id}">
+    <div class="list-item-main">
+      <span class="muted small">${esc(it.kind_label)}</span>
+      <strong>${esc(it.title)}</strong>
+      ${it.summary ? `<span class="muted small">${esc(it.summary)}</span>` : ""}
+      <span class="muted small">din grupul ${esc(it.group_name || "?")}, ${esc(fmtDate(it.source_date))}</span>
+      ${it.reason ? `<span class="small">De ce e doar propunere: ${esc(it.reason)}.</span>` : ""}
+      ${it.note ? `<span class="small">${esc(it.note)}</span>` : ""}
+      ${it.needs ? `<span class="wa-scan-complete">${it.needs.date ? `<label class="field-label">Data<input class="input input-small" type="date" data-wa-date></label>` : ""}${it.needs.time ? `<label class="field-label">Ora<input class="input input-small" type="time" data-wa-time></label>` : ""}</span>` : ""}
+    </div>
+    <div class="list-item-meta">
+      <span class="badge ${cls}">${esc(label)}</span>
+      ${it.link ? `<a class="btn btn-small btn-ghost" href="${esc(it.link)}" data-link>Vezi elementul</a>` : ""}
+      ${it.can_undo ? `<button class="btn btn-small btn-ghost" data-wa-act="undo">Anulează</button>` : ""}
+      ${it.can_decide ? `<button class="btn btn-small" data-wa-act="approve">Adaugă</button><button class="btn btn-small btn-ghost" data-wa-act="dismiss">Renunță</button>` : ""}
+    </div>
+  </div>`;
 }
 
 async function loadGroups(pane) {
@@ -273,7 +409,7 @@ async function renderFtcManual(pane) {
 // Admin → Termene (docs/design-pachet-b.md B1): the countdown deadlines shown on Acasă. TL / co-leader / heads
 // (deadlines.manage on the server); a deadline has a date, or a text while the date is not announced yet.
 export async function mountTermene(container) {
-  container.innerHTML = `<div class="container">${can("members.manage") ? "" : `<h1 class="sr-only">Termene</h1>`}
+  container.innerHTML = `
       <div class="card">
         <h2>Termen nou</h2>
         <div class="form" id="dl-form">
@@ -284,8 +420,7 @@ export async function mountTermene(container) {
           <div class="form-error" id="dl-error"></div>
         </div>
       </div>
-      <div class="card"><h2>Termene</h2><div id="dl-list">${loadingHtml()}</div></div>
-    </div>`;
+      <div class="card"><h2>Termene</h2><div id="dl-list">${loadingHtml()}</div></div>`;
   const listEl = container.querySelector("#dl-list");
   const errEl = container.querySelector("#dl-error");
 
